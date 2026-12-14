@@ -39,7 +39,8 @@ items.forEach((item, i) => {
   body += `<text x="${x + CW / 2}" y="${y + 182}" fill="${c.glow}" font-size="12" font-weight="700" text-anchor="middle">${tier.toUpperCase()} · ${item.slot}</text>`
   body += `<text x="${x + CW / 2}" y="${y + 202}" fill="#8b93a7" font-size="10" text-anchor="middle">${esc(item.id)}${item.unlock ? ' · ' + item.unlock : ''}</text>`
 })
-const W = COLS * CW, H = rows * CH
+// Square, because Quick Look thumbnails are square and crop anything else.
+const W = Math.max(COLS * CW, rows * CH), H = W
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,sans-serif"><rect width="${W}" height="${H}" fill="#0B1020"/>${body}</svg>`
 const out = join(root, 'previews/packs')
 mkdirSync(out, { recursive: true })
