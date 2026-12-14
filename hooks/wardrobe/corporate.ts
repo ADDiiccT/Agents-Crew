@@ -394,16 +394,18 @@ export const ITEMS: Item[] = [
     unlock: 'runs-100',
     anim: 'hop',
     layers: [
-      at(0, 12, { G: GOLD, g: GOLD_D, l: GOLD_L, h: '#FFF6D8', e: '#6A4A10', n: GOLD_D }, [
-        'h.......',
-        '.hh.....',
-        '.GGlll..',
-        'GeGGGGGg',
-        'nGGGGGG.',
-        '.GGggGG.',
+      // Facing out: wide horns, a pale muzzle with a ring, a hump, a tail.
+      at(0, 11, { G: GOLD, g: GOLD_D, l: GOLD_L, w: '#FFF6D8', W: '#E9D9A6', e: '#4A3008', m: '#F7DE96', r: '#FFFFFF', n: '#6A4A10', t: GOLD_D }, [
+        'w...w...',
+        'W...W...',
+        '.WGW.lll',
+        '.eGeGGGG',
+        '.mmmGGGt',
+        '.mrmGGgg',
         '.gg..gg.',
+        '.nn..nn.',
       ]),
-      sparkle(4, 11),
+      sparkle(6, 9),
     ],
   },
 

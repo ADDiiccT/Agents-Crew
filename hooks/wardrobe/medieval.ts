@@ -131,11 +131,15 @@ export const ITEMS: Item[] = [
     label: 'Royal beard',
     emoji: '🧔',
     layers: [
-      at(8, 11, { H: '#7A4A2A', h: '#5A3420', l: '#94603A' }, [
-        '.H......H.',
-        '.H.HllH.H.',
+      // A king's white beard: sideburns down the head's edges, a small
+      // mustache, and a full beard hanging from the jaw, gold-clasped.
+      at(8, 11, { H: '#EEEAE0', h: '#B9B2A2', l: '#FFFFFF', Y: '#F2B53A', y: '#B8860B' }, [
+        'H........H',
+        'H...hh...H',
+        'HHHHllHHHH',
+        '.HHHHHHHH.',
         '..hHHHHh..',
-        '....HH....',
+        '...yYYy...',
         '....Hh....',
       ]),
     ],
