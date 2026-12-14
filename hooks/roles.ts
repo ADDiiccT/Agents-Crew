@@ -86,7 +86,8 @@ export const COLOR_OPTIONS = [
 
 /** Which style an agent type uses: its own if styled, else a built-in family. */
 export function roleOf(type: string, styles: Record<string, RoleStyle>): string {
-  if (styles[type]) return type
+  // Own keys only: an agent type named 'constructor' or 'toString' is not a style.
+  if (Object.hasOwn(styles, type) && styles[type]) return type
   if (type === 'claude' || type === 'general' || type === 'fork') return 'general-purpose'
   if (/review|audit|critic|judge/i.test(type)) return 'reviewer'
   if (/research|guide|fetch|search|explor/i.test(type)) return 'researcher'
@@ -95,12 +96,22 @@ export function roleOf(type: string, styles: Record<string, RoleStyle>): string 
 }
 
 export function styleOf(role: string, styles: Record<string, RoleStyle>): RoleStyle {
-  return styles[role] ?? styles.other ?? DEFAULT_STYLES.other!
+  const own = Object.hasOwn(styles, role) ? styles[role] : undefined
+  const style = own ?? (Object.hasOwn(styles, 'other') ? styles.other : undefined) ?? DEFAULT_STYLES.other!
+
+  // A style saved by hand or by an old version may lack fields; fill them so nothing reads undefined.
+  return {
+    ...style,
+    hat: typeof style.hat === 'string' ? style.hat : DEFAULT_STYLES.other!.hat,
+    color: typeof style.color === 'string' ? style.color : DEFAULT_STYLES.other!.color,
+    label: typeof style.label === 'string' && style.label ? style.label : role,
+    names: Array.isArray(style.names) ? style.names.filter((n): n is string => typeof n === 'string') : [],
+  }
 }
 
 /** The n-th name from a role's pool, numbered once the pool runs out. */
 export function pickName(style: RoleStyle, n: number): string {
-  const pool = style.names.length > 0 ? style.names : [style.label]
+  const pool = style.names.length > 0 ? style.names : [style.label || 'Agent']
   const base = pool[n % pool.length]!
   const lap = Math.floor(n / pool.length)
 
@@ -109,8 +120,12 @@ export function pickName(style: RoleStyle, n: number): string {
 
 const TYPICAL_DEFAULT: Record<string, number> = { Explore: 15, Plan: 10 }
 
-export const typicalFor = (role: string, typical: Record<string, number>): number =>
-  typical[role] ?? TYPICAL_DEFAULT[role] ?? 12
+export function typicalFor(role: string, typical: Record<string, number>): number {
+  const own = Object.hasOwn(typical, role) ? typical[role] : undefined
+  if (typeof own === 'number' && Number.isFinite(own) && own > 0) return own
+
+  return Object.hasOwn(TYPICAL_DEFAULT, role) ? TYPICAL_DEFAULT[role]! : 12
+}
 
 /** 0..1: steps against the role's typical count, easing off before the end. */
 export function progressOf(agent: CrewAgent, typical: number): number {
@@ -178,6 +193,7 @@ type ParsedModel = { family: string; version: string; isLong: boolean }
  * `claude-opus-4-1@20250805`, and older `claude-3-5-sonnet-20241022`.
  */
 export function parseModel(id: string): ParsedModel | undefined {
+  if (typeof id !== 'string' || !id) return undefined
   const isLong = /\[1m\]$/i.test(id)
   const bare = id
     .toLowerCase()
@@ -196,7 +212,7 @@ export function parseModel(id: string): ParsedModel | undefined {
 
 /** `claude-haiku-5-5[1m]` → `Haiku 5.5 (1M)`; anything unrecognised is shown as is. */
 export function prettyModel(id: string): string {
-  if (!id) return ''
+  if (typeof id !== 'string' || !id) return ''
   const parsed = parseModel(id)
   if (!parsed) return id
 
@@ -211,7 +227,10 @@ const FAMILY_COLORS: Record<string, string> = {
 }
 
 /** The color of a model's family, or undefined for one this doesn't know. */
-export const modelColor = (id: string): string | undefined => FAMILY_COLORS[parseModel(id)?.family ?? '']
+export function modelColor(id: string): string | undefined {
+  const family = parseModel(id)?.family
+  return family && Object.hasOwn(FAMILY_COLORS, family) ? FAMILY_COLORS[family] : undefined
+}
 
 export type FamilyTotal = { family: string; label: string; color?: string; agents: number; tokens: number; costUsd: number }
 
@@ -229,14 +248,14 @@ export function familyTotals(list: readonly CrewAgent[]): FamilyTotal[] {
     const row = byFamily.get(family) ?? {
       family,
       label: family === 'other' ? 'Other' : family.charAt(0).toUpperCase() + family.slice(1),
-      color: FAMILY_COLORS[family],
+      color: Object.hasOwn(FAMILY_COLORS, family) ? FAMILY_COLORS[family] : undefined,
       agents: 0,
       tokens: 0,
       costUsd: 0,
     }
     row.agents += 1
-    row.tokens += a.tokensIn + a.tokensOut
-    row.costUsd += a.costUsd
+    row.tokens += (Number(a.tokensIn) || 0) + (Number(a.tokensOut) || 0)
+    row.costUsd += Number(a.costUsd) || 0
     byFamily.set(family, row)
   }
   const rank = (f: string): number => (f === 'other' ? 99 : FAMILY_ORDER.indexOf(f) < 0 ? 50 : FAMILY_ORDER.indexOf(f))
@@ -246,11 +265,11 @@ export function familyTotals(list: readonly CrewAgent[]): FamilyTotal[] {
 
 const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max']
 
-/** `high` → `▮▮▮▯▯ high`; a numeric budget is shown as a number. */
+/** `high` → `▮▮▮▯▯ high`; a numeric budget is shown as the number alone. */
 export function prettyEffort(effort: string | undefined): string {
   if (!effort) return ''
   const i = EFFORT_LEVELS.indexOf(effort)
-  if (i < 0) return `effort ${effort}`
+  if (i < 0) return String(effort)
 
   return `${'▮'.repeat(i + 1)}${'▯'.repeat(EFFORT_LEVELS.length - i - 1)} ${effort}`
 }

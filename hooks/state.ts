@@ -22,7 +22,7 @@ const styles = atom({ plugin: 'agent-crew', key: 'styles' } as const, DEFAULT_ST
 
 export async function saveStyle($: $, role: string, patch: Partial<RoleStyle>, replace = false): Promise<void> {
   await update($, styles, s => {
-    const current = replace ? {} : (s[role] ?? { ...styleOf(roleOf(role, s), s) })
+    const current = replace ? {} : ((Object.hasOwn(s, role) ? s[role] : undefined) ?? { ...styleOf(roleOf(role, s), s) })
     const merged: Record<string, unknown> = { ...current, ...patch }
     // State and the store hold JSON: a field set to undefined is removed.
     for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key]
@@ -69,11 +69,13 @@ export async function storeUpdate<T>($: $, key: string, change: (held: unknown) 
 
 const modded = atom({ plugin: 'agent-crew', key: 'modded' } as const, null)
 
+/**
+ * Whether the store has been sealed: only the marker, written once every
+ * value is signed. Going by "any envelope" would make a session that starts
+ * while another is still signing the old values flag them as edited.
+ */
 async function isSealing($: $): Promise<boolean> {
-  const raws: unknown[] = []
-  for (const key of SEALED_KEYS) raws.push(await $.store.get(key))
-
-  return sealingBegun(await $.store.get(SEALED_SINCE_KEY), raws)
+  return sealingBegun(await $.store.get(SEALED_SINCE_KEY), [])
 }
 
 /** Shows a mark in this session (the badge); nothing when it adds nothing. */
@@ -86,6 +88,15 @@ async function noteModded($: $, m: Modded | undefined): Promise<void> {
   })
 }
 
+/** The session's mark, if it has one. */
+async function sessionMark($: $): Promise<Modded | undefined> {
+  return (await read($, modded)) ?? undefined
+}
+
+/** Whether `have` already holds everything in `want`. */
+const covers = (have: Modded | undefined, want: Modded | undefined): boolean =>
+  !want || (!!have && have.since <= want.since && want.keys.every(k => have.keys.includes(k)))
+
 /** A sealed key's value from the store; noting a mark when it was changed outside the mod. */
 export async function sealedGet($: $, key: SealedKey): Promise<unknown> {
   const opened = open(key, await $.store.get(key), await isSealing($), await $.clock.now())
@@ -96,7 +107,8 @@ export async function sealedGet($: $, key: SealedKey): Promise<unknown> {
 
 /**
  * storeUpdate for a sealed key: `change` gets the value inside the envelope
- * and its result is written signed, keeping (or adding) the crew's mark.
+ * and its result is written signed. The mark goes into every value written
+ * once this session has seen one, so deleting the edited value doesn't clear it.
  */
 export async function sealedUpdate<T>($: $, key: SealedKey, change: (held: unknown) => T, sealingNow?: boolean): Promise<T> {
   const sealing = sealingNow ?? (await isSealing($))
@@ -107,31 +119,38 @@ export async function sealedUpdate<T>($: $, key: SealedKey, change: (held: unkno
     const held = await $.store.get(key, { isVersioned: true })
     const opened = open(key, held.value, sealing, now)
     value = change(opened.value)
-    mark = opened.modded
+    mark = mergeModded(opened.modded, await sessionMark($))
     const { isSet } = await $.store.set(key, seal(key, value, mark), { ifVersion: held.version })
     if (isSet) break
   }
-  if (!sealing) await $.store.set(SEALED_SINCE_KEY, now, { ifVersion: 0 })
   await noteModded($, mark)
 
   return value
 }
 
 /**
- * At session start and now and then: seals values saved before the seal
- * existed (once, trusted), and checks every sealed value. One changed outside
- * the mod is signed again with the mark in it, so the badge stays.
+ * At session start and every 30 seconds: signs values saved before the seal
+ * existed (once, trusted) and checks every sealed value. A value changed
+ * outside the mod is signed again with the mark in it, and the mark is copied
+ * into every other value, so the badge stays until the whole save is deleted.
  */
 export async function checkSeal($: $): Promise<void> {
   const sealing = await isSealing($)
   const now = await $.clock.now()
+  const raws = new Map<SealedKey, unknown>()
   for (const key of SEALED_KEYS) {
     const raw = await $.store.get(key)
+    raws.set(key, raw)
+    if (raw !== undefined) await noteModded($, open(key, raw, sealing, now).modded)
+  }
+  const mark = await sessionMark($)
+  for (const key of SEALED_KEYS) {
+    const raw = raws.get(key)
     if (raw === undefined) continue
     const opened = open(key, raw, sealing, now)
-    await noteModded($, opened.modded)
-    if (!opened.ok || !isEnvelope(raw)) await sealedUpdate($, key, held => held, sealing)
+    if (!opened.ok || !isEnvelope(raw) || !covers(opened.modded, mark)) await sealedUpdate($, key, held => held, sealing)
   }
+  // Only now is everything signed: from here on, an unsigned value is an edit.
   if (!sealing) await $.store.set(SEALED_SINCE_KEY, now, { ifVersion: 0 })
 }
 

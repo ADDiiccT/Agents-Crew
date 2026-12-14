@@ -4,18 +4,20 @@
 // else (a hand edit of the store file, a script, or Claude asked to "just
 // unlock it") no longer matches its signature.
 //
-// Cheating is allowed, but it shows: the crew is marked "Modded" for good.
-// The mark rides inside every envelope written after it, so deleting it
-// breaks the signature and brings it back.
+// Cheating is allowed, but it shows: the crew is marked "Modded". The mark is
+// signed into the edited value and, from the next check on, into every other
+// sealed value too, so editing or deleting one value doesn't clear it; only
+// deleting the whole save does (which loses the progress as well).
 //
 // This stops casual edits, not a determined one: the signing rule is in this
-// open file. Pure logic, plain JS only (no DOM, no Node APIs).
+// open file, and a save with no `sealedSince` marker is trusted once as one
+// from before the seal existed. Pure logic, plain JS only (no DOM, no Node APIs).
 
 /** The store keys that are sealed. */
 export const SEALED_KEYS = ['progress', 'unlocks', 'styles', 'history'] as const
 export type SealedKey = (typeof SEALED_KEYS)[number]
 
-/** Set once the first envelope is written; from then on an unsigned value is tampering. */
+/** Set once every value is signed; from then on an unsigned value is an edit. */
 export const SEALED_SINCE_KEY = 'sealedSince'
 
 /** Why the crew is marked: when it was first seen, and which values were changed. */

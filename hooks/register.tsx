@@ -34,6 +34,8 @@ const progress = atom({ plugin: 'agent-crew', key: 'progress' } as const, emptyP
 const unlocked = atom({ plugin: 'agent-crew', key: 'unlocked' } as const, [])
 const modded = atom({ plugin: 'agent-crew', key: 'modded' } as const, null)
 const CREW_CAP = 60
+/** How long a new agent may be missing from the engine's list before it counts as stopped. */
+const UNLISTED_GRACE_MS = 30_000
 
 const ENDED: CrewStatus[] = ['completed', 'failed', 'killed']
 const isEnded = (a: CrewAgent): boolean => ENDED.includes(a.status)
@@ -71,16 +73,24 @@ function totals(info: AgentInfo): Pick<CrewAgent, 'tokensIn' | 'tokensOut' | 'co
 type $ = EngineInterface
 
 /** Adds a card for an agent the crew has not seen yet, with a name from its role's pool. */
-async function addAgent($: $, seed: { id: string; type: string; description: string; startedAt: number; model?: string }): Promise<void> {
+async function addAgent(
+  $: $,
+  seed: { id: string; type: string; description: string; startedAt: number; model?: string; listed?: boolean; workflow?: boolean },
+): Promise<void> {
   const existing = await read($, crew)
   if (existing.some(a => a.id === seed.id)) return
   if ((await read($, dismissed)).includes(seed.id)) return
 
   const allStyles = await read($, styles)
   const role = roleOf(seed.type, allStyles)
-  const counts = await read($, nameCounts)
-  const n = counts[role] ?? 0
-  await update($, nameCounts, c => ({ ...c, [role]: n + 1 }))
+  // Take the number inside the update: agents started together each get their own.
+  let n = 0
+  await update($, nameCounts, c => {
+    const had = Object.hasOwn(c, role) ? c[role] : undefined
+    n = typeof had === 'number' && Number.isFinite(had) && had >= 0 ? had : 0
+
+    return { ...c, [role]: n + 1 }
+  })
 
   const agent: CrewAgent = {
     id: seed.id,
@@ -100,6 +110,8 @@ async function addAgent($: $, seed: { id: string; type: string; description: str
     costUsd: 0,
     model: seed.model ?? '',
     effort: '',
+    ...(seed.listed ? { listed: true } : {}),
+    ...(seed.workflow ? { workflow: true } : {}),
   }
   let dropped: string[] = []
   await update($, crew, list => {
@@ -126,6 +138,32 @@ async function dismiss($: $, ids: string[]): Promise<void> {
   await update($, dismissed, list => [...ids.filter(id => !list.includes(id)), ...list].slice(0, 500))
 }
 
+/**
+ * A workflow's agent is never in the engine's list: its own turn.complete ends
+ * its card, archives it and awards its XP, once.
+ */
+async function endWorkflowAgent($: $, id: string, isAborted: boolean): Promise<void> {
+  // Most turns are not a workflow agent's end: write nothing for them.
+  if (!(await read($, crew)).some(a => a.id === id && a.workflow && !isEnded(a))) return
+  const now = await $.clock.now()
+  let ended: CrewAgent | undefined
+  await update($, crew, list => {
+    ended = undefined
+    const i = list.findIndex(a => a.id === id && a.workflow && !isEnded(a))
+    if (i < 0) return list
+    const next = [...list]
+    ended = { ...list[i]!, status: isAborted ? 'killed' : 'completed', endedAt: now }
+    next[i] = ended
+
+    return next
+  })
+  if (!ended) return
+  const allStyles = await read($, styles)
+  const entries = await archive($, [ended])
+  const events = await awardFinished($, entries, now)
+  for (const text of progressToasts(events, role => styleOf(role, allStyles).label)) $.ui.toast(text)
+}
+
 /** Reads every agent's status, tokens and cost from the engine into the crew. */
 async function sync($: $): Promise<void> {
   const before = await read($, crew)
@@ -135,7 +173,7 @@ async function sync($: $): Promise<void> {
   const gone = new Set(await read($, dismissed))
   for (const info of infos) {
     if (!before.some(a => a.id === info.id) && !gone.has(info.id)) {
-      await addAgent($, { id: info.id, type: info.type, description: info.description, startedAt: info.startTime })
+      await addAgent($, { id: info.id, type: info.type, description: info.description, startedAt: info.startTime, listed: true })
     }
   }
 
@@ -155,9 +193,13 @@ async function sync($: $): Promise<void> {
   const refresh = (agent: CrewAgent): CrewAgent => {
     const info = byId.get(agent.id)
     if (!info) {
-      // The engine no longer lists it (a resumed session, a reload): how it
-      // ended is unknown, so it is shown as stopped rather than as a success.
       if (isEnded(agent)) return agent
+      // Not listed yet: just started (the list was read a moment ago), or a
+      // workflow's agent, which the engine never lists (turn.complete ends it).
+      if (agent.workflow) return agent
+      if (!agent.listed && now - agent.startedAt < UNLISTED_GRACE_MS) return agent
+      // Listed before and gone now (a resumed session, a reload): how it ended
+      // is unknown, so it is shown as stopped rather than as a success.
       const lost = { ...agent, status: 'killed' as const, endedAt: agent.endedAt ?? now }
       ended.set(lost.id, lost)
 
@@ -167,6 +209,7 @@ async function sync($: $): Promise<void> {
     const summary = info.label && info.label !== info.description ? info.label.split('\n')[0]!.slice(0, 140) : ''
     const next: CrewAgent = {
       ...agent,
+      listed: true,
       ...totals(info),
       status,
       summary,
@@ -284,6 +327,82 @@ async function autoOn($: $): Promise<boolean> {
   }
 }
 
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const STATUSES: readonly string[] = ['pending', 'running', 'waiting', 'idle', 'completed', 'failed', 'killed']
+const num0 = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
+const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+
+/** Saved styles as valid styles: entries that are not objects are dropped (roles.styleOf fills missing fields). */
+function cleanStyles(raw: unknown): Record<string, RoleStyle> {
+  const out: Record<string, RoleStyle> = {}
+  if (!isObj(raw)) return out
+  for (const [role, style] of Object.entries(raw)) if (role && role !== '__proto__' && isObj(style)) out[role] = style as unknown as RoleStyle
+
+  return out
+}
+
+/** Saved history as valid entries: anything without an id is dropped, other fields default. */
+function cleanHistory(raw: unknown): HistoryEntry[] {
+  if (!Array.isArray(raw)) return []
+  const out: HistoryEntry[] = []
+  for (const h of raw) {
+    if (!isObj(h) || typeof h.id !== 'string' || !h.id) continue
+    const startedAt = num0(h.startedAt)
+    out.push({
+      id: h.id,
+      name: str(h.name) || 'Agent',
+      role: str(h.role) || 'other',
+      type: str(h.type),
+      description: str(h.description),
+      status: (STATUSES.includes(str(h.status)) ? h.status : 'killed') as CrewStatus,
+      model: str(h.model),
+      effort: str(h.effort),
+      steps: num0(h.steps),
+      tokensIn: num0(h.tokensIn),
+      tokensOut: num0(h.tokensOut),
+      costUsd: num0(h.costUsd),
+      startedAt,
+      endedAt: num0(h.endedAt) || startedAt,
+    })
+  }
+
+  return out
+}
+
+/** Saved step counts by role: only positive, finite numbers. */
+function cleanTypical(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  if (!isObj(raw)) return out
+  for (const [role, n] of Object.entries(raw)) if (role !== '__proto__' && typeof n === 'number' && Number.isFinite(n) && n > 0) out[role] = n
+
+  return out
+}
+
+/** Reads what earlier sessions saved; anything malformed is cleaned, so a bad save never breaks the panes. */
+async function loadSaved($: $): Promise<void> {
+  // Signs values saved before the seal existed, and checks every one (hooks/seal.ts).
+  await checkSeal($).catch(() => undefined)
+  const savedStyles = cleanStyles(await sealedGet($, 'styles').catch(() => undefined))
+  if (Object.keys(savedStyles).length > 0) await update($, styles, () => ({ ...DEFAULT_STYLES, ...savedStyles }))
+  const savedTypical = cleanTypical(await $.store.get('typical').catch(() => undefined))
+  if (Object.keys(savedTypical).length > 0) await update($, typical, () => savedTypical)
+  const savedCompact = await $.store.get('compact').catch(() => undefined)
+  if (typeof savedCompact === 'boolean') await update($, compact, () => savedCompact)
+  const savedHistory = cleanHistory(await sealedGet($, 'history').catch(() => undefined))
+  if (savedHistory.length > 0) {
+    await update($, history, list => {
+      const ids = new Set(list.map(h => h.id))
+
+      return [...list, ...savedHistory.filter(h => !ids.has(h.id))].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_CAP)
+    })
+  }
+
+  await loadWardrobe($).catch(() => undefined)
+  // XP for work done before XP existed (or in another session), with no toasts.
+  await loadProgress($, await read($, history)).catch(() => undefined)
+  await checkUnlocks($).catch(() => undefined)
+}
+
 /** The 'Modded' badge's color: saved progress was changed outside the mod (hooks/seal.ts). */
 const MODDED_COLOR = '#f5a524'
 
@@ -292,37 +411,17 @@ export const register: Register = on => {
     await $.command.register({ name: 'crew', description: 'Show the Agent Crew pane: your agents and subagents, live' })
     await $.command.register({ name: 'crew-style', description: 'Open the dressing room: dress each agent role, pick colors, names and cost alerts, save and share looks' })
     await $.command.register({ name: 'crew-history', description: 'Show the agents that finished, across sessions, with their tokens and cost' })
-    await $.command.register({ name: 'crew-auto', description: 'Kveikja/slökkva: opna Agent Crew sjálfkrafa í þessari möppu' })
+    await $.command.register({ name: 'crew-auto', description: 'Turn auto-open on or off: open Agent Crew whenever a session starts in this folder' })
 
-    // Signs values saved before the seal existed, and checks every one (hooks/seal.ts).
-    await checkSeal($).catch(() => undefined)
-    const savedStyles = (await sealedGet($, 'styles')) as Record<string, RoleStyle> | undefined
-    if (savedStyles) await update($, styles, () => ({ ...DEFAULT_STYLES, ...savedStyles }))
-    const savedTypical = (await $.store.get('typical')) as Record<string, number> | undefined
-    if (savedTypical) await update($, typical, () => savedTypical)
-    const savedCompact = await $.store.get('compact')
-    if (typeof savedCompact === 'boolean') await update($, compact, () => savedCompact)
-    const savedHistory = (await sealedGet($, 'history')) as HistoryEntry[] | undefined
-    if (Array.isArray(savedHistory)) {
-      await update($, history, list => {
-        const ids = new Set(list.map(h => h.id))
-
-        return [...list, ...savedHistory.filter(h => !ids.has(h.id))].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_CAP)
-      })
-    }
-
-    await loadWardrobe($)
-    // XP for work done before XP existed (or in another session), with no toasts.
-    await loadProgress($, await read($, history)).catch(() => undefined)
-    await checkUnlocks($).catch(() => undefined)
-
+    // Timers first, so a store that fails to load never leaves the crew frozen.
     $.clock.every(2000, () => sync($).catch(() => undefined))
     // A hand edit made while the session runs shows within half a minute.
     $.clock.every(30_000, () => checkSeal($).catch(() => undefined))
+    await loadSaved($).catch(() => undefined)
     void sync($).catch(() => undefined)
 
     // Always on in a folder: a `.claude/crew-auto` file there opens the pane at start.
-    if (await autoOn($)) void $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
+    if (await autoOn($).catch(() => false)) void $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
 
     return next(e)
   })
@@ -332,12 +431,12 @@ export const register: Register = on => {
     if (await autoOn($)) {
       await $.fs.remove(marker)
 
-      return { text: 'Agent Crew opnast ekki lengur sjálfkrafa í þessari möppu. Kveiktu aftur með /crew-auto.' }
+      return { text: 'Agent Crew no longer opens automatically in this folder. Turn it back on with /crew-auto.' }
     }
-    await $.fs.write(marker, 'Agent Crew opnast sjálfkrafa í þessari möppu. Eyddu þessari skrá eða keyrðu /crew-auto til að slökkva.\n')
+    await $.fs.write(marker, 'Agent Crew opens automatically in this folder. Delete this file or run /crew-auto to turn it off.\n')
     await $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
 
-    return { text: 'Agent Crew opnast nú alltaf sjálfkrafa í þessari möppu. Slökktu með /crew-auto.' }
+    return { text: 'Agent Crew will now open automatically in this folder. Turn it off with /crew-auto.' }
   }).catch(() => ({ text: 'Agent Crew could not change the auto-open setting.' }))
 
   on('command.run', { command: 'crew' }, async $ => {
@@ -363,7 +462,14 @@ export const register: Register = on => {
     const result = await next(e)
     if (!result.deny && result.agentId) {
       const startedAt = await $.clock.now()
-      await addAgent($, { id: result.agentId, type: e.subagentType, description: e.description, startedAt, model: result.model }).catch(() => undefined)
+      await addAgent($, {
+        id: result.agentId,
+        type: e.subagentType,
+        description: e.description,
+        startedAt,
+        model: result.model,
+        workflow: !!e.workflow,
+      }).catch(() => undefined)
     }
 
     return result
@@ -388,7 +494,10 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e))
 
   on('turn.complete', async ($, e, next) => {
-    if (e.agentId) await sync($).catch(() => undefined)
+    if (e.agentId) {
+      await endWorkflowAgent($, e.agentId, e.isAborted).catch(() => undefined)
+      await sync($).catch(() => undefined)
+    }
 
     return next(e)
   })

@@ -75,6 +75,10 @@ export type CrewAgent = {
   effort?: string
   /** Set once this agent's cost alert has been shown. */
   warned?: boolean
+  /** Set once the engine has listed this agent; only a listed agent that disappears counts as stopped. */
+  listed?: boolean
+  /** A workflow script's agent: never listed by the engine, ended by its own turn.complete. */
+  workflow?: boolean
 }
 
 /** A finished agent as the crew history keeps it, across sessions. */

@@ -353,8 +353,19 @@ function base64urlDecode(text: string): number[] | undefined {
   return out
 }
 
-/** The first `max` characters (code points, so emoji stay whole) of trimmed text. */
-const clipText = (text: string, max: number): string => Array.from(text.trim()).slice(0, max).join('')
+/**
+ * The first `max` characters (code points, so emoji stay whole) of trimmed text,
+ * with control and format characters (terminal escapes, line breaks, bidi
+ * overrides) taken out, since a pasted code is untrusted. The joiner U+200D is
+ * kept so emoji sequences stay whole.
+ */
+const clipText = (text: string, max: number): string =>
+  Array.from(text.replace(/[\p{Cc}\p{Zl}\p{Zp}]|(?!\u200D)\p{Cf}/gu, '').trim())
+    .slice(0, max)
+    .join('')
+
+/** A real code is a few hundred characters; anything far longer is not one (and isn't worth scanning). */
+const MAX_CODE_LENGTH = 4096
 
 /** A look as a short code to paste: 'CREW1-' and base64url of a compact JSON. */
 export function encodeLook(look: Look, extra?: { color?: string; label?: string }): string {
@@ -377,7 +388,7 @@ const NOT_A_CODE = "That doesn't look like an Agent Crew code"
 
 /** A pasted code back as a look; tolerant of whitespace, quotes and the prefix's case or absence. */
 export function decodeLook(code: string, items?: readonly Item[]): DecodedLook {
-  if (typeof code !== 'string') return { ok: false, error: NOT_A_CODE }
+  if (typeof code !== 'string' || code.length > MAX_CODE_LENGTH) return { ok: false, error: NOT_A_CODE }
   const body = code
     .trim()
     .replace(/^[\s"'`“”‘’]+|[\s"'`“”‘’]+$/g, '')

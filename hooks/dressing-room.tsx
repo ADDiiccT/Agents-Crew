@@ -134,7 +134,7 @@ export function textBar(fraction: number, cells: number): string {
 // ---------------------------------------------------------------- progression context
 
 /** The role whose XP and unlocks apply to a style key or agent type. */
-const xpRoleOf = (role: string, all: Record<string, RoleStyle>): string => (all[role] ? role : roleOf(role, all))
+const xpRoleOf = (role: string, all: Record<string, RoleStyle>): string => (Object.hasOwn(all, role) && all[role] ? role : roleOf(role, all))
 
 async function xpContext($: $): Promise<XpContext> {
   const all = await read($, styles)
@@ -287,7 +287,7 @@ export async function checkUnlocks($: $): Promise<void> {
 async function styleFor($: $, role: string): Promise<RoleStyle> {
   const all = await read($, styles)
 
-  return all[role] ?? styleOf(roleOf(role, all), all)
+  return styleOf(Object.hasOwn(all, role) ? role : roleOf(role, all), all)
 }
 
 /** Saves a role's look (and keeps its legacy hat in step), remembering the old one for Undo. */
@@ -516,7 +516,7 @@ export async function drawDressingRoom($: $, e: RenderInput<'Pane'>) {
     label: r => styleOf(r, allStyles).label,
   }
 
-  const style = allStyles[role] ?? styleOf(roleOf(role, allStyles), allStyles)
+  const style = styleOf(Object.hasOwn(allStyles, role) ? role : roleOf(role, allStyles), allStyles)
   const xpRole = xpRoleOf(role, allStyles)
   const look = lookOf(style)
   const accent = style.color
@@ -604,7 +604,7 @@ export async function drawDressingRoom($: $, e: RenderInput<'Pane'>) {
   const dimText = Svg ? THEME.textDim : undefined
 
   // ---- role switcher and actions ----
-  const seenTypes = [...new Set(list.map(a => a.type))].filter(t => !allStyles[t])
+  const seenTypes = [...new Set(list.map(a => a.type))].filter(t => !Object.hasOwn(allStyles, t))
   const roleOptions = [
     ...Object.keys(allStyles).map(key => {
       const lv = levelInfo(roleXp(ctx.progress, key)).level

@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
+  <a href="#whats-new">What's new</a> ·
   <a href="#what-you-get">What you get</a> ·
   <a href="#the-dressing-room">Dressing room</a> ·
   <a href="#xp-levels-and-loot">XP and loot</a> ·
@@ -39,8 +40,6 @@ You need **Claude Code 2.1.275 or later** (the desktop app or the terminal).
 
 **2. Open the crew.** Type `/crew`. That's it. Start any task that uses subagents and the cards appear.
 
-> **Private repository:** while this repo is private, only GitHub accounts with access can install it. Claude Code uses your git credentials to fetch it, so sign in to GitHub on that machine first (for example with `gh auth login`).
-
 <details>
 <summary><b>Other ways to install</b></summary>
 
@@ -60,7 +59,45 @@ claude --plugin-dir ./Agents-Crew
 
 **Updating:** `/plugin marketplace update agents-crew`, then restart Claude Code.
 
-**Removing:** `/plugin uninstall agent-crew`. Your progress stays saved in case you come back.
+**Removing:** `/plugin uninstall agent-crew`. Your progress stays saved in case you come back (see [Your data](#your-data) to delete it).
+
+</details>
+
+## What's new
+
+**0.5.1**
+- 🐛 Agents started together each get their own name.
+- 🐛 Workflow agents finish as **Done** (with XP) instead of showing as Stopped.
+- 🐛 A brand-new agent is no longer marked Stopped before the engine lists it.
+- 🛡️ Sturdier: odd agent type names, damaged save data and hostile share codes no longer break the panes.
+- 🛡️ The Modded mark now stays even if the edited value is deleted, and upgrading never marks an honest crew.
+- 📄 A new [Your data](#your-data) section says what is saved and how to delete it.
+
+**0.5.0**
+- 🛡️ **Fair play seal:** your XP, unlocks, looks and history are saved signed. Edits made outside Agent Crew still work but mark your crew **🛠 MODDED**. See [Fair play](#fair-play).
+- 📦 **One-line install** from GitHub with `/plugin install`.
+- 🖼️ **A new README** with an animated banner, the rarity ladder and the legendary gallery.
+
+**To update:** run `/plugin marketplace update agents-crew` and restart Claude Code. Your progress carries over.
+
+<details>
+<summary><b>Earlier versions</b></summary>
+
+**0.4.0**
+- The dressing room became a dark game-style locker.
+- XP and levels per role, plus a Crew level, ranks and a day streak.
+- Rarity tiers: rare at level 5, epic at level 10, legendary from milestones.
+- A Goals tab and level-up toasts.
+- A second wave of 32 items, 9 of them legendary.
+
+**0.3.0**
+- The dressing room (`/crew-style`): layered characters in 4 themes.
+- Dice with slot locks, and per-agent variety.
+- 8 unlockable items, presets and `CREW1-` share codes.
+
+**0.2.0**
+- The Crew pane: live cards with pixel critters, names, activity, tokens and cost.
+- Compact view, cost alerts and crew history.
 
 </details>
 
@@ -172,7 +209,7 @@ Milestones are read from the crew history, which keeps the latest 200 agents. On
 
 ## Fair play
 
-Your XP, unlocks, looks and crew history are saved **signed**. If any of them is changed outside Agent Crew (a hand edit of the save file, a script, or asking Claude to "just unlock the dragon"), the change still works, but your crew is marked **🛠 MODDED** in the Crew pane and on the Goals tab, for good.
+Your XP, unlocks, looks and crew history are saved **signed**. If any of them is changed outside Agent Crew (a hand edit of the save file, a script, or asking Claude to "just unlock the dragon"), the change still works, but your crew is marked **🛠 MODDED** in the Crew pane and on the Goals tab. The mark stays until you delete your whole save and start over.
 
 Cheating is allowed; it just shows.
 
@@ -180,11 +217,19 @@ Cheating is allowed; it just shows.
 <summary><b>How it works, and its limits</b></summary>
 
 - Each saved value is kept in an envelope with a SHA-256 signature over its contents ([`hooks/seal.ts`](hooks/seal.ts)). Agent Crew checks every value at session start and every 30 seconds.
-- An edited value keeps working, but it is signed again with the **Modded** mark inside it. Removing the mark breaks the signature, which brings the mark back.
+- An edited value keeps working, but it is signed again with the **Modded** mark inside it, and within 30 seconds the mark is copied into every other saved value. Removing the mark, or deleting the edited value, doesn't clear it.
 - Progress saved by versions before 0.5.0 is trusted once and signed on first start.
-- This is a tamper seal, not DRM. Agent Crew runs on your machine and its source is open, so someone who reads the code can forge a signature. It catches casual edits and "just give it to me", which is the point.
+- This is a tamper seal, not DRM. Agent Crew runs on your machine and its source is open, so someone who reads the code can get around it (for example by forging a signature, or by making the save look like one from before 0.5.0). It catches casual edits and "just give it to me", which is the point.
 
 </details>
+
+## Your data
+
+Agent Crew keeps everything on your machine, in one file: `~/.claude/plugins/store/agent-crew_inline-….json`. Nothing is sent anywhere.
+
+- **What's in it:** your role styles, presets, XP and unlocks, and the crew history: the latest 200 agents, each with its name, type, **the task description it was given**, model, effort, steps, tokens, cost and start and end times.
+- **It stays after uninstalling**, so your progress is there if you come back.
+- **To start over or remove it:** quit Claude Code and delete that file. **Clear history** in `/crew-history` clears just the history.
 
 ## Development
 
