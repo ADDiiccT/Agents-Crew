@@ -85,7 +85,7 @@ export const TAB_LABELS: Record<TabId, string> = {
   goals: 'Goals',
   presets: 'Presets',
 }
-const THEMES: Theme[] = ['adventure', 'fantasy', 'scifi', 'cozy', 'basic']
+const THEMES: Theme[] = ['adventure', 'fantasy', 'scifi', 'cozy', 'corporate', 'cyberpunk', 'medieval', 'military', 'japanese', 'space', 'basic']
 const NO_NONE: Slot[] = ['body', 'eyes']
 const MOODS: { value: Mood; label: string }[] = [
   { value: 'working', label: 'Working' },
