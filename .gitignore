@@ -1,0 +1,5 @@
+# The engine lays its type files here when it loads the mod; they are not part of the source.
+.claude-plugin/types/
+node_modules/
+.DS_Store
+*.bak*

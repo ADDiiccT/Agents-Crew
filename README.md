@@ -1,2 +1,190 @@
-# Agents-Crew
-Agents Crew for Claude
+<p align="center">
+  <img src=".claude-plugin/icon.png" width="128" alt="Agent Crew icon: a pixel Claude critter" />
+</p>
+
+<h1 align="center">Agent Crew</h1>
+
+<p align="center">
+  <b>Watch your Claude Code agents work, as a crew of pixel critters you dress, level up and collect.</b><br />
+  Live cards for every agent and subagent, with XP, levels, rare loot and a game-style dressing room.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-you-get">What you get</a> ·
+  <a href="#the-dressing-room">Dressing room</a> ·
+  <a href="#xp-levels-and-loot">XP and loot</a> ·
+  <a href="#fair-play">Fair play</a>
+</p>
+
+<!-- SCREENSHOTS
+<p align="center">
+  <img src="docs/screenshots/crew-pane.png" width="720" alt="The Crew pane with three agents working" />
+</p>
+
+| Dressing room | Goals | Compact view |
+| --- | --- | --- |
+| <img src="docs/screenshots/dressing-room.png" alt="The dressing room" /> | <img src="docs/screenshots/goals.png" alt="The Goals tab" /> | <img src="docs/screenshots/compact.png" alt="The compact view" /> |
+-->
+
+---
+
+## Install
+
+You need **Claude Code 2.1.275 or later** (the desktop app or the terminal).
+
+**1. Add the plugin.** In Claude Code, type:
+
+```
+/plugin install agent-crew --marketplace ADDiiccT/Agents-Crew
+```
+
+**2. Open the crew.** Type `/crew`. That's it. Start any task that uses subagents and the cards appear.
+
+> **Private repository:** while this repo is private, only GitHub accounts with access can install it. Claude Code uses your git credentials to fetch it, so sign in to GitHub on that machine first (for example with `gh auth login`).
+
+<details>
+<summary><b>Other ways to install</b></summary>
+
+**In two steps** (older Claude Code versions):
+
+```
+/plugin marketplace add ADDiiccT/Agents-Crew
+/plugin install agent-crew@agents-crew
+```
+
+**From a local copy:**
+
+```bash
+git clone https://github.com/ADDiiccT/Agents-Crew.git
+claude --plugin-dir ./Agents-Crew
+```
+
+**Updating:** `/plugin marketplace update agents-crew`, then restart Claude Code.
+
+**Removing:** `/plugin uninstall agent-crew`. Your progress stays saved in case you come back.
+
+</details>
+
+## What you get
+
+**The Crew pane** (`/crew`) shows one card per agent or subagent:
+
+- 🐾 **A pixel Claude critter** dressed for its role: Explore wears a pith helmet and binoculars, Plan a hard hat and blueprint, reviewers a judge's wig, and so on. Critters bob and blink while they work, get a check mark when done, and sweat when an agent fails.
+- 🏷️ **A themed name**, what the agent is doing right now, and a trail of its recent steps.
+- 📊 **A progress bar** against the role's typical step count, which Agent Crew learns over time.
+- 🎨 **The model**, colored by family (Haiku green, Sonnet teal, Opus purple, Fable gold), and the **effort** level, with a red warning at max.
+- 💰 **Tokens and cost**, per agent and in totals by model family.
+- ⭐ **The role's level** beside the name, and `+N XP` when the agent finishes.
+
+Also included:
+
+- **A live band** above the prompt showing who is working right now, and a **mini widget** when the pane is minimized.
+- **Compact view** for big crews: one row per agent.
+- **Cost alerts**: set a dollar limit per role and get a one-time toast when an agent passes it.
+- **Crew history** (`/crew-history`): past crews across sessions, with tokens and cost.
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `/crew` | Open the Crew pane |
+| `/crew-style` | Open the dressing room |
+| `/crew-history` | Open the crew history |
+| `/crew-auto` | Open the Crew pane automatically in this project folder (toggle) |
+
+## The dressing room
+
+`/crew-style` opens a dark, game-style locker where you dress each role.
+
+- **Pick a role and pose** (Working, Waiting, Done, Failed) and see it on a spotlit stage with its level, rank and XP bar.
+- **Eleven slots:** Hat, Outfit, Back, Prop, Face, Mouth, Eyes, Color, Pet, Scene and Effect, filtered by theme (Adventure, Fantasy, Sci-fi, Cozy, Basics). New items are marked **NEW**.
+- **Try on locked items** to preview them. The preview is never saved, and the strip says exactly how to unlock the item.
+- 🎲 **Randomize** from what the role has unlocked. Lock slots to keep them through the dice, and **Undo** if you don't like the result.
+- **Mix-ins** give agents of the same role small variations, so a crew of five Explorers doesn't look like clones.
+- **Presets and share codes:** save looks, apply them to any role, and share a `CREW1-…` code with friends. Items they haven't unlocked are left off.
+- **Role settings:** label, name pool, accent color and cost alert.
+
+In the terminal, everything works as plain text with emoji and text bars.
+
+## XP, levels and loot
+
+Every role levels up from its own agents' work, and all roles together make your **Crew level**.
+
+- A finished agent earns **40 XP** (10 if it failed or was stopped), plus up to **60 XP** for the tokens it used.
+- **Bonuses:** +50 for a role's first agent, +30 for the first agent on each model family, and +10 per day of your streak (up to +50).
+- **Ranks:** Recruit (1), Scout (3), Veteran (5), Expert (8), Elite (10), Master (15), Legend (20).
+
+| Rarity | How you get it |
+| --- | --- |
+| Common | Free for every role |
+| Rare | That role reaches level 5 |
+| Epic | That role reaches level 10 |
+| Legendary | A milestone, for every role |
+
+<details>
+<summary><b>All 17 legendary items and their milestones</b></summary>
+
+| Item | Milestone |
+| --- | --- |
+| Golden idol (prop) | Seasoned explorer: finish 10 Explorer agents |
+| Legend's hat (hat) | Trail regular: finish 25 agents in all |
+| Flame blade (prop) | Touched by Opus: finish an agent on an Opus model |
+| Baby dragon (pet) | Centurion: finish 100 agents in all |
+| Golden helmet (hat) | Token millionaire: use 1,000,000 tokens across all agents |
+| Mini UFO (pet) | Full crew: have 4 agents working at the same time |
+| Night owl (pet) | Night owl: finish an agent between midnight and 5 am |
+| Crew sweater (outfit) | Whole troupe: finish an Explore, a Plan and a general-purpose agent |
+| Phoenix wings (back) | On fire: finish agents on 7 days in a row |
+| Crew banner (back) | Full squad: have 6 agents working at the same time |
+| Champion's mask (face) | Flawless: complete 20 agents in a row |
+| Flame war paint (face) | All out: run an agent at max effort |
+| Lightning grill (mouth) | Speedrun: complete an agent in under 30 seconds |
+| Prism eyes | Polyglot: finish agents on Haiku, Sonnet and Opus |
+| Nebula (color) | Heavy lifter: have one agent use 1,000,000 tokens |
+| Golden aura (effect) | Marathon: have one agent run for over 30 minutes |
+| Golden sunrise (scene) | Early bird: finish an agent between 5 and 7 am |
+
+Milestones are read from the crew history, which keeps the latest 200 agents. Once earned, a milestone stays earned.
+
+</details>
+
+## Fair play
+
+Your XP, unlocks, looks and crew history are saved **signed**. If any of them is changed outside Agent Crew (a hand edit of the save file, a script, or asking Claude to "just unlock the dragon"), the change still works, but your crew is marked **🛠 MODDED** in the Crew pane and on the Goals tab, for good.
+
+Cheating is allowed; it just shows.
+
+<details>
+<summary><b>How it works, and its limits</b></summary>
+
+- Each saved value is kept in an envelope with a SHA-256 signature over its contents ([`hooks/seal.ts`](hooks/seal.ts)). Agent Crew checks every value at session start and every 30 seconds.
+- An edited value keeps working, but it is signed again with the **Modded** mark inside it. Removing the mark breaks the signature, which brings the mark back.
+- Progress saved by versions before 0.5.0 is trusted once and signed on first start.
+- This is a tamper seal, not DRM. Agent Crew runs on your machine and its source is open, so someone who reads the code can forge a signature. It catches casual edits and "just give it to me", which is the point.
+
+</details>
+
+## Development
+
+Agent Crew is a Claude Code plugin with a hooks module, written in TypeScript (no build step).
+
+```bash
+claude --plugin-dir .            # run Claude Code with your local copy
+claude plugin test .             # run the test suite
+claude plugin validate . --strict
+```
+
+| Path | What's there |
+| --- | --- |
+| `hooks/register.tsx` | The Crew pane, band, widget and history |
+| `hooks/dressing-room.tsx` | The dressing room |
+| `hooks/xp.ts` | XP, levels, ranks and tiers |
+| `hooks/unlocks.ts` | Legendary milestones |
+| `hooks/seal.ts` | The tamper seal |
+| `hooks/wardrobe/` | Every item, by theme |
+| `tests/` | The test suite |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

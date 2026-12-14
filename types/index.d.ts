@@ -1,0 +1,156 @@
+export type Hat =
+  | 'pith'
+  | 'hardhat'
+  | 'cap'
+  | 'wig'
+  | 'deerstalker'
+  | 'party'
+  | 'wizard'
+  | 'crown'
+  | 'none'
+
+/**
+ * A full character: one wardrobe item id per slot (see hooks/wardrobe/canvas.ts),
+ * or 'none' for an empty slot. `body` and `eyes` are never 'none'.
+ */
+export type Look = {
+  body: string
+  eyes: string
+  mouth: string
+  face: string
+  hat: string
+  outfit: string
+  back: string
+  prop: string
+  pet: string
+  background: string
+  effect: string
+}
+
+/** How one role looks: its label, hat, accent color and name pool. */
+export type RoleStyle = {
+  label: string
+  /** The legacy hat; the terminal's emoji when no `look` is set. A role with a `look` keeps it in step. */
+  hat: Hat
+  /** The full character; absent on styles saved before the dressing room, which then derive one from `hat`. */
+  look?: Look
+  /** Small per-agent touches (accent shade, a mix-in item) so two agents of a role differ; on when absent. */
+  variety?: boolean
+  /** Item ids an agent of this role may wear in place of the look's item for that slot, picked per agent. */
+  mixins?: string[]
+  color: string
+  names: string[]
+  /** A toast shows once when one agent of this role passes this cost, in USD; absent for none. */
+  costLimitUsd?: number
+}
+
+export type CrewStatus =
+  | 'pending'
+  | 'running'
+  | 'waiting'
+  | 'idle'
+  | 'completed'
+  | 'failed'
+  | 'killed'
+
+/** One agent or subagent as the crew pane shows it. */
+export type CrewAgent = {
+  id: string
+  type: string
+  role: string
+  name: string
+  description: string
+  status: CrewStatus
+  steps: number
+  current: string
+  recent: string[]
+  summary: string
+  startedAt: number
+  endedAt: number | null
+  tokensIn: number
+  tokensOut: number
+  costUsd: number
+  model: string
+  /** The effort the agent's requests carry: a level or a number; absent or '' when none is sent. */
+  effort?: string
+  /** Set once this agent's cost alert has been shown. */
+  warned?: boolean
+}
+
+/** A finished agent as the crew history keeps it, across sessions. */
+export type HistoryEntry = {
+  id: string
+  name: string
+  role: string
+  type: string
+  description: string
+  status: CrewStatus
+  model: string
+  effort: string
+  steps: number
+  tokensIn: number
+  tokensOut: number
+  costUsd: number
+  startedAt: number
+  endedAt: number
+}
+
+/** The XP one finished agent earned (hooks/xp.ts `Award`). */
+export type XpAward = { role: string; xp: number; at: number; why: string[] }
+
+/** Crew progression (hooks/xp.ts `Progress`): one award per finished agent, by id. */
+export type XpProgress = {
+  awards: Record<string, XpAward>
+  firsts: string[]
+  streak: { day: string; count: number }
+  /** XP of old awards folded away (hooks/xp.ts `Banked`); absent until the first compaction. */
+  banked?: { before: number; xp: Record<string, number> }
+}
+
+declare module 'claude-code' {
+  interface PluginState {
+    'agent-crew': {
+      crew: Shaped<CrewAgent[]>
+      styles: Shaped<Record<string, RoleStyle>>
+      typical: Record<string, number>
+      expanded: string[]
+      editRole: string
+      autoOpened: boolean
+      nameCounts: Record<string, number>
+      compact: boolean
+      confirmClear: boolean
+      dismissed: string[]
+      history: Shaped<HistoryEntry[]>
+      /** Dressing room: the open tab (a slot, or 'role' / 'presets'). */
+      editTab: string
+      /** Dressing room: the theme filter, or 'all'. */
+      themeFilter: string
+      /** Dressing room: the mood the preview shows. */
+      previewMood: string
+      /** Dressing room: slots the dice leave alone. */
+      locks: string[]
+      /** Unlock ids earned so far (mirrors $.store 'unlocks'). */
+      unlocked: string[]
+      /** Saved looks by name (mirrors $.store 'presets'). */
+      presets: Shaped<Record<string, Look>>
+      /** Dressing room: the last share-code message ('' for none). */
+      codeNote: string
+      /** Dressing room: each role's look before its last change, for Undo. */
+      undo: Shaped<Record<string, Look>>
+      /** Dressing room: tiles add or remove mix-ins instead of being worn. */
+      mixinMode: boolean
+      /** XP per finished agent, firsts and the streak (mirrors $.store 'progress'). */
+      progress: Shaped<XpProgress>
+      /** Dressing room: by '<role>:<slot>', the rare+ item ids available when that tab was last viewed (mirrors $.store 'seen'). */
+      seen: Record<string, string[]>
+      /** Dressing room: the items shown as NEW on the tab being viewed, kept for that visit. */
+      newHere: { key: string; ids: string[] }
+      /** Dressing room: a locked item being tried on in the preview ('' for none); never saved. */
+      tryOn: string
+      /** Dressing room: the tile pressed last, for the detail strip ('' for the worn item). */
+      selectedItem: string
+      /** Set when saved progress was changed outside the mod (hooks/seal.ts); null when clean. */
+      modded: { since: number; keys: string[] } | null
+    }
+  }
+}

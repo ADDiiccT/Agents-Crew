@@ -1,0 +1,20 @@
+{
+  "name": "agent-crew",
+  "version": "0.5.0",
+  "description": "Live cards for your agents and subagents: pixel Claude critters in role hats, names, activity, tokens and progress, with XP, levels and a dressing-room locker of unlockable items.",
+  "types": "./types/index.d.ts",
+  "license": "MIT",
+  "author": {
+    "name": "ADDiiccT"
+  },
+  "homepage": "https://github.com/ADDiiccT/Agents-Crew",
+  "repository": "https://github.com/ADDiiccT/Agents-Crew",
+  "keywords": [
+    "agents",
+    "subagents",
+    "monitor",
+    "pixel-art",
+    "xp",
+    "desktop"
+  ]
+}
