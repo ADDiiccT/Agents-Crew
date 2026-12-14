@@ -1,8 +1,6 @@
 <p align="center">
-  <img src=".claude-plugin/icon.png" width="128" alt="Agent Crew icon: a pixel Claude critter" />
+  <img src="docs/images/hero.svg" width="100%" alt="Agent Crew: a parade of pixel Claude critters dressed as an explorer, wizard, knight, astronaut, engineer, barista, musician and a golden legend" />
 </p>
-
-<h1 align="center">Agent Crew</h1>
 
 <p align="center">
   <b>Watch your Claude Code agents work, as a crew of pixel critters you dress, level up and collect.</b><br />
@@ -97,6 +95,8 @@ Also included:
 
 `/crew-style` opens a dark, game-style locker where you dress each role.
 
+<img align="right" src="docs/images/locker.png" width="300" alt="The dressing room: an Explorer on a spotlit stage, the next unlock, slot tabs and a grid of hats" />
+
 - **Pick a role and pose** (Working, Waiting, Done, Failed) and see it on a spotlit stage with its level, rank and XP bar.
 - **Eleven slots:** Hat, Outfit, Back, Prop, Face, Mouth, Eyes, Color, Pet, Scene and Effect, filtered by theme (Adventure, Fantasy, Sci-fi, Cozy, Basics). New items are marked **NEW**.
 - **Try on locked items** to preview them. The preview is never saved, and the strip says exactly how to unlock the item.
@@ -107,6 +107,12 @@ Also included:
 
 In the terminal, everything works as plain text with emoji and text bars.
 
+<br clear="right" />
+
+<p align="center">
+  <img src="docs/images/showcase.png" width="600" alt="Eight critters dressed in the Adventure, Fantasy, Sci-fi and Cozy themes" />
+</p>
+
 ## XP, levels and loot
 
 Every role levels up from its own agents' work, and all roles together make your **Crew level**.
@@ -115,15 +121,30 @@ Every role levels up from its own agents' work, and all roles together make your
 - **Bonuses:** +50 for a role's first agent, +30 for the first agent on each model family, and +10 per day of your streak (up to +50).
 - **Ranks:** Recruit (1), Scout (3), Veteran (5), Expert (8), Elite (10), Master (15), Legend (20).
 
-| Rarity | How you get it |
-| --- | --- |
-| Common | Free for every role |
-| Rare | That role reaches level 5 |
-| Epic | That role reaches level 10 |
-| Legendary | A milestone, for every role |
+<p align="center">
+  <img src="docs/images/rarity.svg" width="100%" alt="Rarity tiers: common items are free, rare unlock at role level 5, epic at role level 10, legendary items come from milestones" />
+</p>
+
+<p align="center">
+  <img src="docs/images/legendary.svg" width="100%" alt="All 17 legendary items, each with the milestone that unlocks it" />
+</p>
 
 <details>
-<summary><b>All 17 legendary items and their milestones</b></summary>
+<summary><b>The Goals tab</b>: your levels, what's about to unlock, and every milestone</summary>
+<br />
+<p align="center">
+  <img src="docs/images/goals.png" width="420" alt="The Goals tab: crew level, the closest unlocks, XP by role and the legendary milestones" />
+</p>
+</details>
+
+<details>
+<summary><b>A peek at the wardrobe</b>: 32 items from the second wave</summary>
+<br />
+<img src="docs/images/new-items.png" width="100%" alt="A grid of wardrobe items: mouths, faces, eyes, pets, scenes and effects, each worn by a critter" />
+</details>
+
+<details>
+<summary><b>Legendary milestones as a table</b></summary>
 
 | Item | Milestone |
 | --- | --- |
@@ -173,6 +194,7 @@ Agent Crew is a Claude Code plugin with a hooks module, written in TypeScript (n
 claude --plugin-dir .            # run Claude Code with your local copy
 claude plugin test .             # run the test suite
 claude plugin validate . --strict
+node --import ./docs/art/register.mjs docs/art/make-readme-art.mjs   # redraw the README images
 ```
 
 | Path | What's there |
@@ -183,6 +205,7 @@ claude plugin validate . --strict
 | `hooks/unlocks.ts` | Legendary milestones |
 | `hooks/seal.ts` | The tamper seal |
 | `hooks/wardrobe/` | Every item, by theme |
+| `docs/art/` | Draws the README images with the mod's own art code |
 | `tests/` | The test suite |
 
 ## License
