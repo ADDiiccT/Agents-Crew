@@ -72,13 +72,17 @@ export const ITEMS: Item[] = [
     emoji: '💈',
     layers: [
       {
-        x: 9,
+        // A chonmage: hair along the sides of the head, a white-tied knot on top
+        // and its queue folded forward.
+        x: 8,
         row: 6,
         palette: { K: '#463A44', k: '#2A2228', w: '#F2EEE6' },
         lines: [
-          '.KKKKk..',
-          '...wk...',
-          '..kKKk..',
+          '.....KKk..',
+          '....wKk...',
+          '...kKKk...',
+          'KKk....kKK',
+          'K........K',
         ],
       },
     ],

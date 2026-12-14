@@ -374,14 +374,18 @@ export const ITEMS: Item[] = [
     label: 'Office frenchie',
     emoji: '🐶',
     layers: [
-      at(0, 12, { F: '#D9B07A', f: '#B08A58', p: '#E0A098', k: '#3A2E28', e: '#1E1814', T: '$accent', t: '$accentDark' }, [
-        'F...F',
-        'pFFFp',
-        'FeFeF',
-        'fFkFf',
-        '.fTf.',
-        'FFtFF',
-        'ff.ff',
+      // Front-on: big dark bat ears, a squashed dark muzzle, a stocky body, a tiny tie.
+      at(0, 9, { F: '#D9B07A', f: '#B08A58', K: '#4A3A30', M: '#6A5242', N: '#1E1814', e: '#1E1814', T: '$accent', t: '$accentDark' }, [
+        '.K..K.',
+        'KK..KK',
+        'KKFFKK',
+        'FfFFfF',
+        'FeFFeF',
+        'FMNNMF',
+        'fMMMMf',
+        'FFTTFF',
+        'FF.tFF',
+        'ff..ff',
       ]),
     ],
   },
