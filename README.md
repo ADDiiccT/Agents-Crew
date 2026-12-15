@@ -23,7 +23,7 @@
 
 | Dressing room | Goals | Compact view |
 | --- | --- | --- |
-| <img src="docs/screenshots/dressing-room.png" alt="The dressing room" /> | <img src="docs/screenshots/goals.png" alt="The Goals tab" /> | <img src="docs/screenshots/compact.png" alt="The compact view" /> |
+| <img src="docs/screenshots/dressing-room.png" alt="The dressing room" /> | <img src="docs/screenshots/goals.png" alt="The Goals screen" /> | <img src="docs/screenshots/compact.png" alt="The compact view" /> |
 -->
 
 ---
@@ -64,6 +64,14 @@ claude --plugin-dir ./Agents-Crew
 </details>
 
 ## What's new
+
+**0.5.2**
+- 💾 **Save button in the dressing room.** Outfit changes (items, dice, Undo, Reset, presets, share codes, mix-ins) are now a draft: the room's preview shows them, your agents keep their saved look until you press **SAVE**. **Discard** drops them. Pressing **Done** with unsaved changes asks whether to save, discard or keep editing. Role settings (label, names, color, cost alert, variety) still save straight away.
+- 🧥 **A calmer dressing room that never scrolls.** Your character on the left with its poses, Dice, Undo, Reset and the SAVE box; the slot tabs and a grid of items on the right. Fewer borders and badges, more room to breathe, one accent color.
+- 📄 **Pages instead of a scrollbar.** The item grid shows as many tiles as the pane holds, with ◀ 1 / 3 ▶ to turn the page. A slot opens on the page with the item you're wearing. If the pane is too small for the room, it says so (make it a bit wider or taller) instead of cutting things off, and still offers a way on: **← Back**, **Done**, or Save / Discard / Keep editing.
+- 🗂️ **Goals, Presets and Role are their own screens**, opened from the header and closed with **← Back**. The header also has the role menu (● marks roles with unsaved changes) and **Done**.
+- 🏅 **Items sorted by tier:** Common, Rare, Epic, then Legendary, with locked items mixed in where they belong. A theme menu filters the grid.
+- 🏆 **A cooler Goals screen**, styled like a game's progress page: a crew-level emblem with an XP ring and your rank, showcase cards for the next unlocks (item art lit in its tier's color, with a progress bar), a trophy shelf of the 17 legendary milestones (earned ones shine gold, the rest wait as silhouettes with their progress), XP by role for the roles you've played, and a line on how XP is earned where there's room. When the pane can't hold it all, a switcher flips between Crew, Unlocks and Trophies (opening on Unlocks), and the shelf turns pages. Goals also opens in a pane too narrow for the locker, such as a phone. Animations stop if your system asks for reduced motion.
 
 **0.5.1**
 - 🐛 Agents started together each get their own name.
@@ -134,15 +142,17 @@ Also included:
 
 <img align="right" src="docs/images/locker.png" width="300" alt="The dressing room: an Explorer on a spotlit stage, the next unlock, slot tabs and a grid of hats" />
 
-- **Pick a role and pose** (Working, Waiting, Done, Failed) and see it on a spotlit stage with its level, rank and XP bar.
-- **Eleven slots:** Hat, Outfit, Back, Prop, Face, Mouth, Eyes, Color, Pet, Scene and Effect, filtered by theme (Adventure, Fantasy, Sci-fi, Cozy, Basics). New items are marked **NEW**.
-- **Try on locked items** to preview them. The preview is never saved, and the strip says exactly how to unlock the item.
+- **Pick a role** from the menu in the header (it shows each role's level) and a **pose** (Working, Waiting, Finished, Failed) to see your character on its card.
+- **Eleven slots:** Hat, Outfit, Back, Prop, Face, Mouth, Eyes, Color, Pet, Scene and Effect. Items run from Common to Legendary, with locked ones mixed in, and a theme menu filters them (Adventure, Fantasy, Sci-fi, Cozy, Basics). New items are marked with a dot on their tab.
+- **Pages, never a scrollbar:** the grid holds as many tiles as fit and ◀ ▶ turns the page. A slot opens on the page with what you're wearing. A pane that's too small says so with a friendly hint.
+- **Try on locked items** to preview them. The preview is never saved, and the line under the grid says exactly how to unlock the item.
 - 🎲 **Randomize** from what the role has unlocked. Lock slots to keep them through the dice, and **Undo** if you don't like the result.
-- **Mix-ins** give agents of the same role small variations, so a crew of five Explorers doesn't look like clones.
-- **Presets and share codes:** save looks, apply them to any role, and share a `CREW1-…` code with friends. Items they haven't unlocked are left off.
-- **Role settings:** label, name pool, accent color and cost alert.
-
-In the terminal, everything works as plain text with emoji and text bars.
+- **Goals, Presets and Role** are screens of their own, opened from the header and closed with **← Back**:
+  - **Goals:** your crew level emblem and XP ring, showcase cards for the closest unlocks, a trophy shelf of the legendary milestones (paged) and XP by role. A smaller pane switches between Crew, Unlocks and Trophies. In the terminal it's the same in lines of text. It fits narrower panes than the locker does.
+  - **Presets & share codes:** save looks, apply them to any role, and share a `CREW1-…` code with friends. Items they haven't unlocked are left off.
+  - **Role:** label, name pool and accent color on the left; cost alert and variety on the right. These save as soon as you change them. **Mix-ins** are picked here too: they give agents of the same role small variations, so a crew of five Explorers doesn't look like clones.
+- 💾 **Save when you're happy.** Outfit changes stay a draft (marked **Unsaved changes**, and ● in the role list) until you press **SAVE**, which keeps every role you changed. **Discard** throws them away. Your agents keep their saved look until then. Closing with **Done** asks first.
+In the terminal, the same room works as plain text with emoji. Minimized to a desktop widget, it shows a glance of the role you're dressing.
 
 <br clear="right" />
 
@@ -167,10 +177,10 @@ Every role levels up from its own agents' work, and all roles together make your
 </p>
 
 <details>
-<summary><b>The Goals tab</b>: your levels, what's about to unlock, and every milestone</summary>
+<summary><b>The Goals screen</b>: your levels, what's about to unlock, and every milestone</summary>
 <br />
 <p align="center">
-  <img src="docs/images/goals.png" width="420" alt="The Goals tab: crew level, the closest unlocks, XP by role and the legendary milestones" />
+  <img src="docs/images/goals.png" width="420" alt="The Goals screen: crew level, the closest unlocks, XP by role and the legendary milestones" />
 </p>
 </details>
 
@@ -209,7 +219,7 @@ Milestones are read from the crew history, which keeps the latest 200 agents. On
 
 ## Fair play
 
-Your XP, unlocks, looks and crew history are saved **signed**. If any of them is changed outside Agent Crew (a hand edit of the save file, a script, or asking Claude to "just unlock the dragon"), the change still works, but your crew is marked **🛠 MODDED** in the Crew pane and on the Goals tab. The mark stays until you delete your whole save and start over.
+Your XP, unlocks, looks and crew history are saved **signed**. If any of them is changed outside Agent Crew (a hand edit of the save file, a script, or asking Claude to "just unlock the dragon"), the change still works, but your crew is marked **🛠 MODDED** in the Crew pane and on the Goals screen. The mark stays until you delete your whole save and start over.
 
 Cheating is allowed; it just shows.
 

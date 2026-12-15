@@ -178,14 +178,21 @@ function bar({ x, y, w, h, progress, color: c, animated, id }: BarSpec): { defs:
   return { defs, body, css }
 }
 
+/**
+ * How tall xpBarSvg draws, in px: give it to the Svg's `height`, so a surface
+ * that draws Svgs as images keeps the row's height while a new one loads.
+ */
+export function xpBarHeight(o: { label?: string; height?: number }): number {
+  return (o.label ? 18 : 4) + okWidth(o.height, 10, 4) + 4
+}
+
 /** A standalone glowing XP bar, `height` px thick (default 10) with an optional label above. */
 export function xpBarSvg(o: { progress: number; label?: string; width?: number; height?: number; color?: string }): string {
   const W = okWidth(o.width, 240, 24)
   const h = okWidth(o.height, 10, 4)
   const c = color(o.color, THEME.accent)
-  const pad = 4
-  const top = o.label ? 18 : pad
-  const H = top + h + pad
+  const top = o.label ? 18 : 4
+  const H = xpBarHeight(o)
   const id = nextId('x')
   const b = bar({ x: 1, y: top, w: W - 2, h, progress: o.progress, color: c, animated: true, id })
   const pct = `${Math.round(clamp01(o.progress) * 100)}%`
@@ -261,10 +268,13 @@ function backgroundOf(look: Look, mood: Mood, accent: string): string {
   return full.slice(at, at + len)
 }
 
+/** How tall heroSvg draws, in px, at any width. */
+export const HERO_HEIGHT = 220
+
 /** The showcase banner: the character on a spotlit stage with name, role, rank, level and XP. */
 export function heroSvg(o: HeroOpts): string {
   const W = okWidth(o.width, 560, 320)
-  const H = 220
+  const H = HERO_HEIGHT
   const cx = W / 2
   const accent = color(o.accent, THEME.accent)
   const accentText = mix(accent, '#FFFFFF', 0.35)
@@ -453,6 +463,9 @@ export function tileSvg(o: { itemThumb: string; tier: Tier; state: TileState; se
 
 // ---------------------------------------------------------------- detail strip
 
+/** How tall detailStripSvg draws, in px, at any width. */
+export const DETAIL_HEIGHT = 64
+
 /** The strip under the hero for the selected item: gem, name, tier and slot, status, how to unlock. */
 export function detailStripSvg(o: {
   name: string
@@ -466,7 +479,7 @@ export function detailStripSvg(o: {
   width?: number
 }): string {
   const W = okWidth(o.width, 560, 280)
-  const H = 64
+  const H = DETAIL_HEIGHT
   const tier = TIER_COLORS[o.tier] ? o.tier : 'common'
   const t = TIER_COLORS[tier]
   const id = nextId('d')
@@ -726,12 +739,11 @@ const ICONS: Record<TabId, string[]> = {
 }
 
 /** Each icon's paths, as runs per tone; built once. */
-const ICON_PATHS = new Map<TabId, { main: string; soft: string }>()
+const ICON_PATHS = new Map<string, { main: string; soft: string }>()
 
-function iconPaths(tab: TabId): { main: string; soft: string } {
-  const hit = ICON_PATHS.get(tab)
+function iconPaths(id: string, rows: string[]): { main: string; soft: string } {
+  const hit = ICON_PATHS.get(id)
   if (hit) return hit
-  const rows = ICONS[tab] ?? ICONS.hat
   // Centered on the 16×16 grid, whatever rows and columns the drawing leaves blank.
   const used = rows.map((line, y) => ({ line, y, a: line.search(/[#+]/), b: Math.max(line.lastIndexOf('#'), line.lastIndexOf('+')) })).filter(r => r.a >= 0)
   const top = Math.min(...used.map(r => r.y))
@@ -753,20 +765,95 @@ function iconPaths(tab: TabId): { main: string; soft: string } {
     }
   })
   const built = { main: d['#']!, soft: d['+']! }
-  ICON_PATHS.set(tab, built)
+  ICON_PATHS.set(id, built)
   return built
 }
 
 /** A 16×16-grid pixel icon for a dressing-room tab (default 16 px); bright accent when active, dim otherwise. */
 export function tabIconSvg(tab: TabId, active: boolean, size = 16): string {
   const S = okWidth(size, 16, 8)
-  const p = iconPaths(tab)
+  const p = iconPaths(`tab:${tab}`, ICONS[tab] ?? ICONS.hat)
   const main = active ? THEME.glow : THEME.textDim
   const soft = active ? mix(THEME.accent, THEME.bg, 0.4) : mix(THEME.textDim, THEME.bg, 0.55)
   return (
     `<svg ${NS} viewBox="0 0 16 16" width="${S}" height="${S}" shape-rendering="crispEdges">` +
     (p.main ? `<path fill="${main}" d="${p.main}"/>` : '') +
     (p.soft ? `<path fill="${soft}" d="${p.soft}"/>` : '') +
+    '</svg>'
+  )
+}
+
+// ---------------------------------------------------------------- save box and color swatches
+
+export type RailIcon = 'save' | 'discard' | 'dot'
+
+// The same 16×16 pixel grid as the tab icons.
+const RAIL_ICONS: Record<RailIcon, string[]> = {
+  save: [
+    '.############...',
+    '.##++++++++###..',
+    '.##++++++++####.',
+    '.##++++++++####.',
+    '.##############.',
+    '.##############.',
+    '.###........###.',
+    '.###.++++++.###.',
+    '.###........###.',
+    '.###.++++++.###.',
+    '.###........###.',
+    '.##############.',
+  ],
+  discard: [
+    '.##........##.',
+    '.###......###.',
+    '..###....###..',
+    '...###..###...',
+    '....######....',
+    '.....####.....',
+    '....######....',
+    '...###..###...',
+    '..###....###..',
+    '.###......###.',
+    '.##........##.',
+  ],
+  dot: [
+    '.....####.....',
+    '...########...',
+    '..####++####..',
+    '..###++++###..',
+    '..####++####..',
+    '...########...',
+    '.....####.....',
+  ],
+}
+
+/** A 16×16-grid pixel icon for the save box, `main` and a softer second tone. */
+export function railIconSvg(icon: RailIcon, main: string, size = 14): string {
+  const S = okWidth(size, 14, 8)
+  const c = color(main, THEME.textDim)
+  const p = iconPaths(`rail:${icon}`, RAIL_ICONS[icon] ?? RAIL_ICONS.dot)
+  return (
+    `<svg ${NS} viewBox="0 0 16 16" width="${S}" height="${S}" shape-rendering="crispEdges">` +
+    (p.main ? `<path fill="${c}" d="${p.main}"/>` : '') +
+    (p.soft ? `<path fill="${mix(c, THEME.bg, 0.5)}" d="${p.soft}"/>` : '') +
+    '</svg>'
+  )
+}
+
+/**
+ * A color swatch (default 22 px): a pixel tile of the color with a lit top
+ * edge; selected, a bright ring and a check.
+ */
+export function swatchSvg(fill: string, selected = false, size = 22): string {
+  const S = okWidth(size, 22, 8)
+  const c = color(fill, THEME.textDim)
+  return (
+    `<svg ${NS} viewBox="0 0 22 22" width="${S}" height="${S}" shape-rendering="crispEdges">` +
+    (selected ? `<rect x="0" y="0" width="22" height="22" fill="${THEME.glow}"/><rect x="1" y="1" width="20" height="20" fill="${THEME.bg}"/>` : '') +
+    `<rect x="3" y="3" width="16" height="16" fill="${c}"/>` +
+    `<rect x="3" y="3" width="16" height="2" fill="${mix(c, '#FFFFFF', 0.35)}"/>` +
+    `<rect x="3" y="17" width="16" height="2" fill="${mix(c, '#000000', 0.3)}"/>` +
+    (selected ? CHECK(5, 5, 1, '#FFFFFF') : '') +
     '</svg>'
   )
 }

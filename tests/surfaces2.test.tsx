@@ -12,7 +12,7 @@ import { UNLOCKS } from '../hooks/unlocks'
 import { ALL_ITEMS, ITEM_BY_ID, SLOTS, itemsFor } from '../hooks/wardrobe/index'
 import type { Slot } from '../hooks/wardrobe/canvas'
 import { lookFromHat } from '../hooks/wardrobe/legacy'
-import { SLOT_TABS, TAB_LABELS } from '../hooks/dressing-room'
+import { SLOT_TABS, TAB_LABELS, sortedItems } from '../hooks/dressing-room'
 import { held, put, putAsMod } from './sealed'
 
 const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
@@ -24,7 +24,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 80,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 60 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 
@@ -131,7 +131,20 @@ async function spawnAs($: any, w: World, type: string, description = `job as ${t
 }
 
 const TAB_LABEL = (tab: string): string => TAB_LABELS[tab as keyof typeof TAB_LABELS]
-const ALL_TABS = [...SLOT_TABS, 'role', 'goals', 'presets']
+const SCREEN_IDS = ['role', 'goals', 'presets']
+const ALL_TABS = [...SLOT_TABS, ...SCREEN_IDS]
+
+/** Opens a slot tab (its Button), or a screen from the header; Back first when a screen is open. */
+async function visit(ui: UI, tab: string): Promise<void> {
+  if (await ui.find({ type: 'Button', key: 'back' })) await ui.press({ key: 'back' })
+  if (SCREEN_IDS.includes(tab)) {
+    await ui.press({ key: `screen-${tab}` })
+    expect(await ui.find({ type: 'Button', key: 'back' })).toBeTruthy()
+  } else {
+    await ui.press({ key: `tab-${tab}` })
+    expect(labelOf(await ui.find({ type: 'Button', key: `tab-${tab}` }))).toBe(`▸ ${TAB_LABEL(tab)}`)
+  }
+}
 
 /** Every role far past level 10, so rare and epic items are open to all of them. */
 const MAXED = {
@@ -178,19 +191,22 @@ for (const surface of SURFACES) {
     for (const role of roles) {
       await ui.select({ key: 'role', value: role })
       for (const tab of ALL_TABS) {
-        await ui.press({ key: `tab-${tab}` })
-        expect(labelOf(await ui.find({ type: 'Button', key: `tab-${tab}` }))).toBe(`▸ ${TAB_LABEL(tab)}`)
+        await visit(ui, tab)
         await ui.drawn()
         await expectUniqueButtonKeys(ui, `${role}/${tab}`)
-        if (SLOT_TABS.includes(tab as Slot)) {
-          // Mix-in picking draws the tiles differently (no None tile).
+        if (tab === 'role') {
+          // Mix-in picking (from the Role screen) draws the locker's tiles differently (no None tile).
           await ui.press({ key: 'mixin-mode' })
           await expectUniqueButtonKeys(ui, `${role}/${tab}/mixins`)
+          expect(await ui.find({ type: 'Button', key: 'tile-hat-none' })).toBe(undefined)
           await ui.press({ key: 'mixin-mode' })
+          expect(await ui.find({ type: 'Button', key: 'back' })).toBeTruthy()
         }
+        if (tab === 'presets') expect(await ui.find({ type: 'Button', key: 'preset-apply-Fancy' })).toBeTruthy()
       }
+      // The role menu is in the locker's header.
+      await ui.press({ key: 'back' })
     }
-    expect(await ui.find({ type: 'Button', key: 'preset-apply-Fancy' })).toBeTruthy()
     for (const m of ['waiting', 'done', 'failed', 'working']) {
       await ui.press({ key: `mood-${m}` })
       await ui.drawn()
@@ -206,19 +222,24 @@ for (const surface of SURFACES) {
       await ui.press({ key: `tab-${slot}` })
       const items = itemsFor(slot)
       const themes = [...new Set(items.map(i => i.theme))]
-      const filters = (await ui.findAll({ type: 'Button' })).filter(b => b.key?.startsWith('theme-')).map(b => b.key!.slice(6))
-      if (themes.length > 1) expect(filters.sort()).toEqual(['all', ...themes].sort())
+      const select = await ui.find({ type: 'Select', key: 'theme' })
+      const options = ((select?.props.options ?? []) as { value: string; label: string }[])
+      const filters = options.map(o => o.value)
+      if (themes.length > 1) expect([...filters].sort()).toEqual(['all', ...themes].sort())
       else expect(filters).toEqual([])
       for (const t of filters) {
-        await ui.press({ key: `theme-${t}` })
-        expect((await ui.find({ type: 'Button', key: `theme-${t}` }))?.text).toBe(`▸ ${t === 'all' ? 'All' : THEME_LABELS[t as keyof typeof THEME_LABELS]}`)
+        await ui.select({ key: 'theme', value: t })
+        const now = await ui.find({ type: 'Select', key: 'theme' })
+        expect(now?.props.value).toBe(t)
+        expect(options.find(o => o.value === t)?.label).toBe(t === 'all' ? 'All themes' : THEME_LABELS[t as keyof typeof THEME_LABELS])
+        // Tier order (common first), locked mixed in; the tall test pane holds every tile on one page.
         const tiles = (await ui.findAll({ type: 'Button' })).filter(b => b.key?.startsWith('tile-') && !b.key.endsWith('-none'))
         const ids = tiles.map(b => b.key!.slice(5))
-        const want = (t === 'all' ? items : items.filter(i => i.theme === t)).map(i => i.id)
+        const want = sortedItems(slot).filter(i => t === 'all' || i.theme === t).map(i => i.id)
         expect(ids).toEqual(want)
         await expectUniqueButtonKeys(ui, `${slot}/${t}`)
       }
-      if (filters.length > 0) await ui.press({ key: 'theme-all' })
+      if (filters.length > 0) await ui.select({ key: 'theme', value: 'all' })
     }
     await ui.unmount()
   })
@@ -230,7 +251,7 @@ for (const surface of SURFACES) {
       await spawnAs($, w, 'Explore')
       const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
       for (const tab of ALL_TABS) {
-        await ui.press({ key: `tab-${tab}` })
+        await visit(ui, tab)
         expect(await ui.find({ type: 'Svg' })).toBe(undefined)
         if (!SLOT_TABS.includes(tab as Slot)) continue
         for (const item of itemsFor(tab as Slot)) {
@@ -240,7 +261,8 @@ for (const surface of SURFACES) {
         }
       }
       // The preview is the look's emoji.
-      expect(await ui.find({ type: 'Text', text: lookEmoji(lookFromHat('pith')) })).toBeTruthy()
+      await ui.press({ key: 'back' })
+      expect(await ui.find({ type: 'Text', text: new RegExp(`^${lookEmoji(lookFromHat('pith'))} `) })).toBeTruthy()
       await ui.unmount()
 
       const crew = (await $.ui.mount(pane('agent-crew', surface))) as unknown as UI
@@ -250,12 +272,14 @@ for (const surface of SURFACES) {
       await crew.unmount()
     })
   } else {
-    test(`Svg tiles with alt text on every slot tab on ${surface}`, async ($, on) => {
+    // The desktop draws picture tiles (card Buttons); VS Code and the phones draw a
+    // card Button's label alone, so there the tiles are labelled Buttons.
+    test(`Svg with alt text on every slot tab and screen, picture tiles on the desktop, on ${surface}`, async ($, on) => {
       engine(on, { presets: { Fancy: FULL_LOOK }, unlocks: ALL_UNLOCKS })
       await $.session.start(start(surface))
       const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
       for (const tab of ALL_TABS) {
-        await ui.press({ key: `tab-${tab}` })
+        await visit(ui, tab)
         const svgs = await ui.findAll({ type: 'Svg' })
         expect(svgs.length).toBeGreaterThan(0)
         for (const s of svgs) {
@@ -265,16 +289,17 @@ for (const surface of SURFACES) {
         if (!SLOT_TABS.includes(tab as Slot)) continue
         const alts = svgs.map(s => s.props.alt)
         for (const item of itemsFor(tab as Slot)) {
-          expect(alts).toContain(item.label)
+          if (surface === 'desktop') expect(alts).toContain(item.label)
           const tile = await ui.find({ type: 'Button', key: `tile-${item.id}` })
-          expect(tile?.text).toContain(item.label)
+          expect(labelOf(tile)).toContain(item.label)
         }
       }
       await ui.unmount()
     })
   }
 
-  test(`every wardrobe item can be worn and the crew card still renders on ${surface}`, async ($, on) => {
+  // Every item, one by one, each with a redraw of the whole room (a pane with no rows given draws every block) and of the crew: seconds of work.
+  test(`every wardrobe item can be worn and the crew card still renders on ${surface}`, { timeoutMs: 20_000 }, async ($, on) => {
     const w = engine(on, { unlocks: ALL_UNLOCKS, progress: MAXED })
     await $.session.start(start(surface))
     const ids: Record<string, string> = {}
@@ -290,6 +315,7 @@ for (const surface of SURFACES) {
         tab = item.slot
       }
       await ui.press({ key: `tile-${item.id}` })
+      await ui.press({ key: 'save' })
       // Wearing what the role already wears writes nothing: fall back to the default look.
       const styles = (w.stored.styles ?? {}) as Record<string, { look?: Look }>
       const look = styles[role]?.look ?? DEFAULT_STYLES[role]!.look!
@@ -401,9 +427,10 @@ for (const surface of SURFACES) {
       const key = hat === 'none' ? 'tile-hat-none' : `tile-${hat}`
       expect(labelOf(await room.find({ type: 'Button', key }))).toMatch(/✓ /)
       for (const tab of ALL_TABS) {
-        await room.press({ key: `tab-${tab}` })
+        await visit(room, tab)
         await room.drawn()
       }
+      await room.press({ key: 'back' })
     }
     await room.unmount()
     // Nothing was rewritten just by looking.

@@ -6,7 +6,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 60,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 40 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 
@@ -103,7 +103,7 @@ for (const surface of SURFACES) {
     engine(on, () => CREW_AGENTS)
     await boot($)
     const ui = await $.ui.mount(pane('agent-crew-style', surface))
-    // The terminal writes the name; the others draw it in the hero showcase (an Svg).
+    // The terminal writes the name; the others in the character card's Svg alt.
     if (surface === 'terminal') expect(await ui.find({ type: 'Text', text: 'Scout Juniper' })).toBeTruthy()
     else expect((await ui.findAll({ type: 'Svg' })).some(s => String(s.props.alt).includes('Scout Juniper'))).toBe(true)
     await ui.unmount()

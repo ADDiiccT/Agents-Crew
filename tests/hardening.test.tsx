@@ -60,7 +60,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 60,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 40 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 

@@ -7,7 +7,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 60,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 40 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 
@@ -114,8 +114,8 @@ test('a cost alert toasts once when the agent passes the role limit', async ($, 
 
   await $.session.start(start)
   const ed = await $.ui.mount({ ...EDITOR, surface: 'desktop' })
-  // The cost alert lives on the dressing room's Role tab.
-  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'tab-role' })
+  // The cost alert lives on the dressing room's Role screen.
+  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'screen-role' })
   await $.ui.input({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'cost-Explore', text: 'abc' })
   expect(toasts.length).toBe(1)
   expect(toasts[0]).toMatch(/dollar amount/)

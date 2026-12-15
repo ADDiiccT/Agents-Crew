@@ -6,9 +6,9 @@ import { familyTotals, modelColor, prettyEffort, prettyModel, DEFAULT_STYLES, de
 import { lookEmoji, lookSvg } from './art'
 import type { Mood } from './art'
 import { agentLook, lookOf } from './looks'
-import { EDITOR, checkUnlocks, drawDressingRoom, loadWardrobe, openDressingRoom, textBar } from './dressing-room'
+import { EDITOR, checkUnlocks, drawDressingRoom, loadWardrobe, noteCrew, noteRoomClosed, openDressingRoom, textBar } from './dressing-room'
 import { awardFinished, checkSeal, loadProgress, progressToasts, sealedGet, sealedUpdate } from './state'
-import { THEME, levelBadgeSvg, xpBarSvg } from './ui-art'
+import { THEME, levelBadgeSvg, xpBarHeight, xpBarSvg } from './ui-art'
 import { agentXpPreview, crewLevelInfo, emptyProgress, itemAvailable, levelInfo, roleXp, streakInfo, totalXp } from './xp'
 
 const PANE = 'agent-crew'
@@ -126,6 +126,7 @@ async function addAgent(
 
     return next
   })
+  await noteCrew($)
   if (dropped.length > 0) await dismiss($, dropped)
 
   if (!(await read($, autoOpened))) {
@@ -157,6 +158,7 @@ async function endWorkflowAgent($: $, id: string, isAborted: boolean): Promise<v
 
     return next
   })
+  await noteCrew($)
   if (!ended) return
   const allStyles = await read($, styles)
   const entries = await archive($, [ended])
@@ -240,6 +242,7 @@ async function sync($: $): Promise<void> {
       return next.every((agent, i) => agent === list[i]) ? list : next
     })
   }
+  await noteCrew($)
 
   if (finished.size > 0) {
     await update($, typical, t => {
@@ -418,6 +421,7 @@ export const register: Register = on => {
     // A hand edit made while the session runs shows within half a minute.
     $.clock.every(30_000, () => checkSeal($).catch(() => undefined))
     await loadSaved($).catch(() => undefined)
+    await noteCrew($).catch(() => undefined)
     void sync($).catch(() => undefined)
 
     // Always on in a folder: a `.claude/crew-auto` file there opens the pane at start.
@@ -488,6 +492,7 @@ export const register: Register = on => {
             : a,
         ),
       ).catch(() => undefined)
+      await noteCrew($).catch(() => undefined)
     }
 
     return next(e)
@@ -526,7 +531,7 @@ export const register: Register = on => {
       const { look, accent } = agentLook(style, a.id, undefined, id => itemAvailable(id, a.role, xctx))
 
       return Svg ? (
-        <Svg source={lookSvg(look, moodOf(a.status), size, { accent, bare })} alt={`${style.label} critter, ${STATUS_WORD[a.status]}`} />
+        <Svg source={lookSvg(look, moodOf(a.status), size, { accent, bare })} width={26 * size} height={20 * size} alt={`${style.label} critter, ${STATUS_WORD[a.status]}`} />
       ) : (
         <Text>{lookEmoji(look)}</Text>
       )
@@ -568,7 +573,7 @@ export const register: Register = on => {
           Crew Lv {crewInfo.level}
         </Text>
         {Svg ? (
-          <Svg source={xpBarSvg({ progress: crewInfo.progress, width: 120, height: 6 })} width={120} alt={`Crew XP ${crewXpText}`} />
+          <Svg source={xpBarSvg({ progress: crewInfo.progress, width: 120, height: 6 })} width={120} height={xpBarHeight({ height: 6 })} alt={`Crew XP ${crewXpText}`} />
         ) : (
           <Text size="caption" color={THEME.accent}>
             {textBar(crewInfo.progress, 8)}
@@ -729,6 +734,7 @@ export const register: Register = on => {
                 onPress={async () => {
                   await dismiss($, (await read($, crew)).filter(isEnded).map(a => a.id))
                   await update($, crew, l => l.filter(a => !isEnded(a)))
+                  await noteCrew($)
                 }}
               />
             )}
@@ -774,7 +780,7 @@ export const register: Register = on => {
     const xctx = { progress: await read($, progress), unlocked: await read($, unlocked) }
 
     return (
-      <Box flexDirection="row" gap={2} alignItems="center">
+      <Box key="band-agents" flexDirection="row" gap={2} alignItems="center">
         {active.slice(0, 4).map(a => {
           const style = styleOf(a.role, allStyles)
           const pct = Math.round(progressOf(a, typicalFor(a.role, learned)) * 100)
@@ -894,5 +900,11 @@ export const register: Register = on => {
   })
 
   // ---------- The dressing room ----------
+  // Drawn to fit the pane on every surface: it never scrolls (dressing-room.tsx, "fitting the pane").
   on('ui.render', { component: 'Pane', requestId: EDITOR }, ($, e) => drawDressingRoom($, e))
+  on('ui.close', async ($, e, next) => {
+    if (e.id === EDITOR) await noteRoomClosed($, e.origin.kind).catch(() => undefined)
+
+    return next(e)
+  })
 }

@@ -1,14 +1,15 @@
-// Cross-surface coverage of the v0.4.0 locker: every tab at level 1, level 12
-// and for a custom role, try-on of locked items, the terminal's text XP bar,
-// the desktop hero / strip / tiles, the Goals tab, crew-card levels and +XP,
-// unique Button keys, and an empty or garbled progress store.
+// Cross-surface coverage of the locker: every slot tab and screen at level 1,
+// level 12 and for a custom role, try-on of locked items, the character card's
+// level, the desktop card / tiles / detail line, the Goals screen, crew-card
+// levels and +XP, unique Button keys, and an empty or garbled progress store.
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo, On } from 'claude-code'
 
 import { UNLOCKS } from '../hooks/unlocks'
 import { ALL_ITEMS, itemsFor } from '../hooks/wardrobe/index'
 import type { Slot } from '../hooks/wardrobe/canvas'
-import { SLOT_TABS, TAB_LABELS } from '../hooks/dressing-room'
+import { SLOT_TABS, TAB_LABELS, goalsData, sortedItems } from '../hooks/dressing-room'
+import { DEFAULT_STYLES } from '../hooks/roles'
 import { agentXpPreview, itemAvailable, normalizeProgress, xpForLevel } from '../hooks/xp'
 import { held, put, putAsMod } from './sealed'
 
@@ -21,7 +22,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 80,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 60 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 
@@ -141,7 +142,21 @@ async function spawnAs($: any, w: World, type: string): Promise<string> {
 }
 
 const TAB_LABEL = (tab: string): string => TAB_LABELS[tab as keyof typeof TAB_LABELS]
-const ALL_TABS = [...SLOT_TABS, 'role', 'goals', 'presets']
+const SCREEN_IDS = ['role', 'goals', 'presets'] as const
+const ALL_TABS = [...SLOT_TABS, ...SCREEN_IDS]
+
+/** Opens a slot tab (its Button) or a screen (the header's Button, then the screen's Back is drawn). */
+async function visit(ui: UI, tab: string): Promise<void> {
+  if ((SLOT_TABS as string[]).includes(tab)) {
+    if (await ui.find({ type: 'Button', key: 'back' })) await ui.press({ key: 'back' })
+    await ui.press({ key: `tab-${tab}` })
+    expect(labelOf(await ui.find({ type: 'Button', key: `tab-${tab}` }))).toContain(`▸ ${TAB_LABEL(tab)}`)
+  } else {
+    if (await ui.find({ type: 'Button', key: 'back' })) await ui.press({ key: 'back' })
+    await ui.press({ key: `screen-${tab}` })
+    expect(await ui.find({ type: 'Button', key: 'back' })).toBeTruthy()
+  }
+}
 const CUSTOM = { Scribe: { label: 'Scribe', hat: 'pith', color: '#8844CC', names: ['Quill'] } }
 
 const progressAt = (role: string, level: number) => ({
@@ -168,15 +183,16 @@ for (const surface of SURFACES) {
       await ui.select({ key: 'role', value: sc.role })
       const ctx = { progress: normalizeProgress(w.stored.progress), unlocked: (w.stored.unlocks ?? []) as string[] }
       for (const tab of ALL_TABS) {
-        await ui.press({ key: `tab-${tab}` })
-        expect(labelOf(await ui.find({ type: 'Button', key: `tab-${tab}` }))).toContain(`▸ ${TAB_LABEL(tab)}`)
+        await visit(ui, tab)
         await ui.drawn()
         await expectUniqueButtonKeys(ui, `${sc.name}/${tab}`)
         if (!HAS_SVG[surface]) expect(await ui.find({ type: 'Svg' })).toBe(undefined)
         if (!SLOT_TABS.includes(tab as Slot)) continue
         const before = savedStyles(w)
         const locked = itemsFor(tab as Slot).filter(i => !itemAvailable(i.id, sc.role, ctx))
-        for (const item of locked.slice(0, 6)) {
+        // Locked items are mixed in by tier, a page at a time: try on the ones drawn.
+        const drawn = new Set((await ui.findAll({ type: 'Button' })).map(b => b.key))
+        for (const item of locked.filter(i => drawn.has(`tile-${i.id}`)).slice(0, 6)) {
           await ui.press({ key: `tile-${item.id}` })
           await ui.drawn()
           expect(savedStyles(w)).toBe(before)
@@ -187,7 +203,7 @@ for (const surface of SURFACES) {
     })
   }
 
-  test(`locker: hero shows level and XP on ${surface}`, async ($, on) => {
+  test(`locker: the character card shows the level (no XP bar) on ${surface}`, async ($, on) => {
     engine(on, { progress: progressAt('Explore', 12) })
     await $.session.start(start(surface))
     const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
@@ -195,42 +211,56 @@ for (const surface of SURFACES) {
       expect(await ui.find({ type: 'Svg' })).toBe(undefined)
       const t = await textsOf(ui)
       expect(t).toMatch(/Lv 12 /)
-      expect(t).toMatch(/[█░]{10}/)
-      expect(t).toMatch(/\d+\/\d+ XP/)
+      expect(t).not.toMatch(/[█░]{10}/)
     } else {
       const svgs = await ui.findAll({ type: 'Svg' })
-      expect(svgs.some(s => /level 12 /.test(String(s.props.alt)) && /XP/.test(String(s.props.alt)))).toBe(true)
+      expect(svgs.some(s => /level 12 /.test(String(s.props.alt)))).toBe(true)
+      expect(svgs.some(s => s.props.alt === 'Level 12')).toBe(true)
       expect(svgs.every(s => String(s.props.alt ?? '') !== '')).toBe(true)
     }
+    // The role menu names the level too.
+    expect(labelOf(await ui.find({ type: 'Select', key: 'role' })) + JSON.stringify((await ui.find({ type: 'Select', key: 'role' }))?.props.options)).toMatch(/Explorer · Lv 12/)
     await ui.unmount()
   })
 
   if (surface !== 'terminal') {
-    test(`locker: hero, detail strip and tiles with alt text on ${surface}`, async ($, on) => {
+    test(`locker: card, detail line and tiles with alt text on ${surface}`, async ($, on) => {
       engine(on)
       await $.session.start(start(surface))
       const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
       await ui.press({ key: 'tab-hat' })
       const svgs = await ui.findAll({ type: 'Svg' })
       expect(svgs.some(s => /level 1 /.test(String(s.props.alt)) && /wearing/.test(String(s.props.alt)))).toBe(true)
-      expect(svgs.some(s => / (Common|Rare|Epic|Legendary) Hat, /.test(String(s.props.alt)))).toBe(true)
-      for (const item of itemsFor('hat').slice(0, 5)) expect(svgs.some(s => s.props.alt === item.label)).toBe(true)
+      expect(await ui.find({ type: 'Text', text: / · (Common|Rare|Epic|Legendary)/ })).toBeTruthy()
+      // Picture tiles on the desktop; VS Code and the phones draw a card's label alone, so there they are labelled Buttons.
+      for (const item of sortedItems('hat').slice(0, 5)) {
+        if (surface === 'desktop') expect(svgs.some(s => s.props.alt === item.label)).toBe(true)
+        expect(labelOf(await ui.find({ type: 'Button', key: `tile-${item.id}` }))).toContain(item.label)
+      }
       for (const s of svgs) expect(String(s.props.alt ?? '').length).toBeGreaterThan(0)
       await ui.unmount()
     })
   }
 
-  test(`locker: the Goals tab shows the collection count and every legendary milestone on ${surface}`, async ($, on) => {
+  test(`locker: the Goals screen shows the crew level; its data holds the collection and every legendary milestone, on ${surface}`, async ($, on) => {
     const w = engine(on, { progress: progressAt('Explore', 6) })
     await $.session.start(start(surface))
     const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
-    await ui.press({ key: 'tab-goals' })
-    const t = await textsOf(ui)
-    expect(t).toMatch(new RegExp(`Collected \\d+ / ${ALL_ITEMS.length}`))
+    await ui.press({ key: 'screen-goals' })
+    // The terminal says it in text; the Svg surfaces in the crew hero's art and its alt text.
+    const t = `${await textsOf(ui)}\n${(await ui.findAll({ type: 'Svg' })).map(s => String(s.props.alt ?? '')).join('\n')}`
     expect(t).toMatch(/Crew level \d+/)
-    for (const id of Object.keys(UNLOCKS)) expect({ id, found: t.includes(UNLOCKS[id as keyof typeof UNLOCKS].label) }).toEqual({ id, found: true })
     expect(w.stored.styles).toBe(undefined)
+    await ui.press({ key: 'back' })
+    expect(await ui.find({ type: 'Button', key: 'tab-hat' })).toBeTruthy()
     await ui.unmount()
+
+    const data = goalsData({ ctx: { progress: normalizeProgress(w.stored.progress), unlocked: [] }, styles: DEFAULT_STYLES, xpRole: 'Explore', now: 10_000, modded: undefined })
+    expect(data.crew.totalItems).toBe(ALL_ITEMS.length)
+    expect(data.crew.collected).toBeGreaterThan(0)
+    expect(data.crew.level).toBeGreaterThan(1)
+    const labels = data.milestones.map(m => m.label)
+    for (const id of Object.keys(UNLOCKS)) expect({ id, found: labels.includes(UNLOCKS[id as keyof typeof UNLOCKS].label) }).toEqual({ id, found: true })
   })
 
   test(`crew cards show the level and +N XP after finishing on ${surface}`, async ($, on) => {
@@ -262,9 +292,8 @@ for (const surface of SURFACES) {
       await $.session.start(start(surface))
       const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
       for (const tab of ['hat', 'role', 'goals', 'presets']) {
-        await ui.press({ key: `tab-${tab}` })
+        await visit(ui, tab)
         await ui.drawn()
-        expect(await ui.find({ type: 'Button', key: `tab-${tab}` })).toBeTruthy()
       }
       await ui.unmount()
       const crew = (await $.ui.mount(pane('agent-crew', surface))) as unknown as UI

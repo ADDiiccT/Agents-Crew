@@ -1,6 +1,6 @@
 // The locker: XP and levels wired through the crew pane and the dressing room
 // (backfill, awards, level-up toasts, role-aware unlocks, try-on, NEW badges,
-// the Goals tab, the dice, and progress shared between sessions).
+// the Goals screen, the dice, and progress shared between sessions).
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo, On } from 'claude-code'
 
@@ -8,6 +8,8 @@ import type { HistoryEntry, Look } from '../types'
 import { randomLook, mulberry32 } from '../hooks/looks'
 import { ALL_ITEMS } from '../hooks/wardrobe/index'
 import { SLOTS } from '../hooks/wardrobe/canvas'
+import { goalsData } from '../hooks/dressing-room'
+import { DEFAULT_STYLES } from '../hooks/roles'
 import { BASE_LOOK } from '../hooks/wardrobe/legacy'
 import {
   agentXpPreview,
@@ -33,7 +35,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 80,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 60 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 const room = (surface: Surface) => ({ plugin: 'agent-crew', component: 'Pane', requestId: 'agent-crew-style', surface, props: paneProps }) as const
@@ -171,6 +173,13 @@ type UI = {
   unmount: () => Promise<void>
 }
 
+/** Whether the room says `text`: in a Text, or in an Svg's alt text (the art on Svg surfaces). */
+async function shown(ui: UI, text: RegExp): Promise<boolean> {
+  if (await ui.find({ type: 'Text', text })) return true
+
+  return (await ui.findAll({ type: 'Svg' })).some(s => text.test(String(s.props.alt ?? '')))
+}
+
 /** A Button's label (a card Button's accessible name), or its text. */
 const labelOf = async (ui: UI, key: string): Promise<string> => {
   const b = await ui.find({ type: 'Button', key })
@@ -178,15 +187,16 @@ const labelOf = async (ui: UI, key: string): Promise<string> => {
   return b ? String(b.props.label ?? b.text) : ''
 }
 
-/** The hero: its Svg alt on desktop, the terminal's text lines otherwise. */
+/** The character card: its Svg alt on desktop, then every text line drawn. */
 async function heroText(ui: UI, surface: Surface): Promise<string> {
+  const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
   if (surface === 'desktop') {
-    const hero = (await ui.findAll({ type: 'Svg' })).find(s => /XP/.test(String(s.props.alt)) && /<svg/.test(String(s.props.source)))
+    const hero = (await ui.findAll({ type: 'Svg' })).find(s => /; wearing /.test(String(s.props.alt)))
 
-    return `${String(hero?.props.alt ?? '')} ${String(hero?.props.source ?? '')}`
+    return `${String(hero?.props.alt ?? '')}\n${texts}`
   }
 
-  return (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
+  return texts
 }
 
 const levelToasts = (w: World) => w.toasts.filter(t => t.startsWith('⬆️'))
@@ -251,6 +261,7 @@ for (const surface of SURFACES) {
     const ui = (await $.ui.mount(room(surface))) as unknown as UI
     expect(await labelOf(ui, 'tile-adventure-fedora')).toMatch(/🔒 .*Explorer fedora.*Reach Explorer level 5 \(now 4\)/)
     await ui.press({ key: 'tile-adventure-fedora' })
+    await ui.press({ key: 'save' })
     expect(savedLook(w)?.hat ?? 'adventure-pith').toBe('adventure-pith')
 
     const id = await spawn($, w)
@@ -258,12 +269,14 @@ for (const surface of SURFACES) {
     expect(levelToasts(w)).toEqual([expect.stringMatching(/^⬆️ Explorer reached level 5 — Veteran · Unlocked \d+ rare items: .+/)])
     expect(await labelOf(ui, 'tile-adventure-fedora')).not.toMatch(/🔒/)
     await ui.press({ key: 'tile-adventure-fedora' })
+    await ui.press({ key: 'save' })
     expect(savedLook(w)?.hat).toBe('adventure-fedora')
 
     // Plan has no XP: the fedora is still locked for it.
     await ui.select({ key: 'role', value: 'Plan' })
     expect(await labelOf(ui, 'tile-adventure-fedora')).toMatch(/🔒 .*Reach Architect level 5 \(now 1\)/)
     await ui.press({ key: 'tile-adventure-fedora' })
+    await ui.press({ key: 'save' })
     expect(savedLook(w, 'Plan')?.hat).toBe(undefined)
     await ui.unmount()
   })
@@ -278,9 +291,8 @@ for (const surface of SURFACES) {
     const hero = await heroText(ui, surface)
     expect(hero).toContain('PREVIEW')
     expect(hero).toContain('Knight helmet')
-    // The detail line says how to unlock it.
-    if (surface === 'terminal') expect(await ui.find({ type: 'Text', text: /Reach Explorer level 10 \(now 1\)/ })).toBeTruthy()
-    else expect((await ui.findAll({ type: 'Svg' })).some(s => /Knight helmet: Epic Hat, Locked\. Reach Explorer level 10/.test(String(s.props.alt)))).toBe(true)
+    // The detail line says what it is and how to unlock it.
+    expect(await ui.find({ type: 'Text', text: /Knight helmet · Epic · 🔒 Reach Explorer level 10 \(now 1\) · preview only, not saved/ })).toBeTruthy()
 
     await ui.press({ key: 'tab-outfit' })
     expect(await heroText(ui, surface)).not.toContain('PREVIEW')
@@ -289,6 +301,8 @@ for (const surface of SURFACES) {
     await ui.press({ key: 'tile-fantasy-knight-helmet' })
     await ui.press({ key: 'tile-fantasy-wizard-hat' })
     expect(await heroText(ui, surface)).not.toContain('PREVIEW')
+    expect(w.stored.styles).toBe(undefined)
+    await ui.press({ key: 'save' })
     expect(savedLook(w)?.hat).toBe('fantasy-wizard-hat')
     await ui.unmount()
   })
@@ -323,29 +337,37 @@ for (const surface of SURFACES) {
     await again.unmount()
   })
 
-  test(`the Goals tab lists levels, the closest unlocks and the collection on ${surface}`, async ($, on) => {
+  test(`the Goals screen and its data: levels, the closest unlocks and the collection, on ${surface}`, async ($, on) => {
     const progress = seeded({ Explore: xpForLevel(4) + 30, Plan: xpForLevel(2) })
     const w = engine(on, { progress, history: [entry(1), entry(2)] })
     await $.session.start(start(surface))
     const ui = (await $.ui.mount(room(surface))) as unknown as UI
-    await ui.press({ key: 'tab-goals' })
-    expect(await labelOf(ui, 'tab-goals')).toBe('▸ Goals')
+    await ui.press({ key: 'screen-goals' })
+    expect(await ui.find({ type: 'Button', key: 'back' })).toBeTruthy()
+    expect(await ui.find({ type: 'Button', key: 'tab-hat' })).toBe(undefined)
 
     const stored = normalizeProgress(w.stored.progress)
     const unlocked = (w.stored.unlocks ?? []) as string[]
     const roles = ['Explore', 'Plan', 'general-purpose', 'reviewer', 'researcher', 'other']
     const collected = ALL_ITEMS.filter(item => roles.some(r => itemAvailable(item.id, r, { progress: stored, unlocked }))).length
-    expect(await ui.find({ type: 'Text', text: `Collected ${collected} / ${ALL_ITEMS.length}` })).toBeTruthy()
-    expect(await ui.find({ type: 'Text', text: /Crew level \d+/ })).toBeTruthy()
-    expect(await ui.find({ type: 'Text', text: /Explorer/ })).toBeTruthy()
-    // The top closest unlock for the explorer is listed.
+    // The terminal says it in text; the Svg surfaces in the crew hero's art (and its alt text).
+    expect(await shown(ui, new RegExp(`Collected ${collected} / ${ALL_ITEMS.length}`))).toBe(true)
+    expect(await shown(ui, /Crew level \d+/)).toBe(true)
+
+    // What the Goals screen is drawn from.
+    const ctx = { progress: stored, unlocked, history: (w.stored.history ?? []) as never }
+    const data = goalsData({ ctx, styles: DEFAULT_STYLES, xpRole: 'Explore', now: 10_000 })
+    expect(data.crew.collected).toBe(collected)
+    expect(data.roles.some(r => r.label === 'Explorer')).toBe(true)
+    // The top closest unlock for the explorer is among the closest.
     const top = nextUnlocks('Explore', { progress: stored, unlocked, history: [entry(1), entry(2)] }, 1)[0]!
-    const label = ALL_ITEMS.find(item => item.id === top.itemId)!.label
-    expect(await ui.find({ type: 'Text', text: label })).toBeTruthy()
+    expect(data.closest.map(c => c.itemId)).toContain(top.itemId)
     // Every milestone is listed.
     for (const name of ['Seasoned explorer', 'Centurion', 'Night owl', 'Whole troupe']) {
-      expect(await ui.find({ type: 'Text', text: name })).toBeTruthy()
+      expect(data.milestones.some(m => m.label === name)).toBe(true)
     }
+    await ui.press({ key: 'back' })
+    expect(await ui.find({ type: 'Button', key: 'tab-hat' })).toBeTruthy()
     await ui.unmount()
   })
 
@@ -357,6 +379,7 @@ for (const surface of SURFACES) {
     const seenTiers = new Set<string>()
     for (let i = 0; i < 40; i++) {
       await ui.press({ key: 'dice' })
+      await ui.press({ key: 'save' })
       const look = savedLook(w)!
       for (const slot of SLOTS) {
         const id = look[slot]
@@ -393,8 +416,10 @@ for (const surface of SURFACES) {
 
     // The room reads the merged total.
     const ui = (await $.ui.mount(room(surface))) as unknown as UI
-    await ui.press({ key: 'tab-goals' })
-    expect(await ui.find({ type: 'Text', text: new RegExp(`${totalXp(merged)} XP total`) })).toBeTruthy()
+    await ui.press({ key: 'screen-goals' })
+    const data = goalsData({ ctx: { progress: merged, unlocked: [] }, styles: DEFAULT_STYLES, xpRole: 'Explore', now: 10_000 })
+    expect(data.crew.totalXp).toBe(totalXp(merged))
+    expect(await shown(ui, new RegExp(`Crew level ${data.crew.level}\\b`))).toBe(true)
     await ui.unmount()
   })
 }

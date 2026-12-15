@@ -14,7 +14,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 60,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 40 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 const EDITOR = { plugin: 'agent-crew', component: 'Pane', requestId: 'agent-crew-style', props: paneProps } as const
@@ -57,7 +57,7 @@ test('styling a role keeps a role another session styled meanwhile', async ($, o
   w.bump('styles', { Plan: plan })
 
   await $.ui.mount({ ...EDITOR, surface: 'desktop' })
-  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'tab-role' })
+  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'screen-role' })
   await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'variety' })
 
   const saved = w.stored.styles as Record<string, { label: string; variety?: boolean }>
@@ -105,6 +105,7 @@ test('an item unlocked in another session can be worn once the dressing room is 
   await $.ui.mount({ ...EDITOR, surface: 'desktop' })
   await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'tab-pet' })
   await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'tile-scifi-ufo' })
+  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'save' })
 
   const saved = w.stored.styles as Record<string, { look?: Look }>
   expect(saved.Explore!.look!.pet).toBe('scifi-ufo')

@@ -99,6 +99,27 @@ export type HistoryEntry = {
   endedAt: number
 }
 
+/**
+ * A role's unsaved dressing-room changes, kept in memory until Save (never in
+ * the store): the look and mix-ins shown, and a pasted code's color and label.
+ */
+export type StyleDraft = {
+  look: Look
+  mixins: string[]
+  color?: string
+  label?: string
+}
+
+/** What the dressing room needs of the crew: changes only when an agent starts, ends or changes type or effort. */
+export type CrewDigest = {
+  /** Each agent type on the crew, once. */
+  types: string[]
+  /** Agents working now. */
+  running: number
+  /** Whether an agent on the crew runs at max effort. */
+  maxEffort: boolean
+}
+
 /** The XP one finished agent earned (hooks/xp.ts `Award`). */
 export type XpAward = { role: string; xp: number; at: number; why: string[] }
 
@@ -125,7 +146,7 @@ declare module 'claude-code' {
       confirmClear: boolean
       dismissed: string[]
       history: Shaped<HistoryEntry[]>
-      /** Dressing room: the open tab (a slot, or 'role' / 'presets'). */
+      /** Dressing room: the open slot tab. */
       editTab: string
       /** Dressing room: the theme filter, or 'all'. */
       themeFilter: string
@@ -139,8 +160,18 @@ declare module 'claude-code' {
       presets: Shaped<Record<string, Look>>
       /** Dressing room: the last share-code message ('' for none). */
       codeNote: string
-      /** Dressing room: each role's look before its last change, for Undo. */
-      undo: Shaped<Record<string, Look>>
+      /** Dressing room: each role's earlier looks, oldest first, for Undo (it steps back through them). */
+      undo: Shaped<Record<string, Look[]>>
+      /** Dressing room: each role's unsaved changes, by role; never stored. */
+      drafts: Shaped<Record<string, StyleDraft>>
+      /** Dressing room: Done was pressed with unsaved changes; the Save / Discard / Keep editing strip shows in the header. */
+      confirmClose: boolean
+      /** Dressing room: the screen shown, 'room' (the locker), 'goals', 'presets' or 'role'. */
+      roomScreen: string
+      /** Dressing room: by slot (or a screen's list, 'presets' and 'mixins'), the page shown; a slot with none shows the page with its item. */
+      pages: Shaped<Record<string, number>>
+      /** What the dressing room reads of the crew, so agents' token counts don't redraw it. */
+      crewDigest: Shaped<CrewDigest>
       /** Dressing room: tiles add or remove mix-ins instead of being worn. */
       mixinMode: boolean
       /** XP per finished agent, firsts and the streak (mirrors $.store 'progress'). */

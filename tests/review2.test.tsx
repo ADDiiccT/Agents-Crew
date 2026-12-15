@@ -140,7 +140,7 @@ test("'Next' never names a milestone the history already meets (Golden idol at 1
 
 // ---- wired through the mod ----
 
-const paneProps = { title: 'Agent Crew', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } as const
+const paneProps = { title: 'Agent Crew', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 1000 }, view: {} } as const
 const start = { cwd: '/', surface: 'desktop', isInteractive: true } as const
 const turnEnd = (agentId: string) => ({ answer: '', durationMs: 1, isAborted: false, turnId: 't', agentId }) as never
 

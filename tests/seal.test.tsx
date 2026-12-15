@@ -65,7 +65,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 60,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 40 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 
@@ -134,7 +134,7 @@ test('an unlock added by hand keeps working but marks the crew Modded, for good'
   await ui.unmount()
 
   const ed = await $.ui.mount({ ...EDITOR, surface: 'desktop' })
-  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'tab-goals' })
+  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'screen-goals' })
   expect(await ed.find({ type: 'Text', text: /Modded since .*milestone unlocks changed outside Agent Crew/ })).toBeTruthy()
   await ed.unmount()
 })

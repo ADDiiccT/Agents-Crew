@@ -6,7 +6,7 @@ const paneProps = {
   isFocused: false,
   bodyColumns: 60,
   placement: 'dock',
-  scroll: { offset: 0, bodyRows: 40 },
+  scroll: { offset: 0, bodyRows: 1000 },
   view: {},
 } as const
 
@@ -111,13 +111,14 @@ test('the dressing room changes a role hat and names, used by the next agent', a
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
   const ui = await $.ui.mount({ ...EDITOR, surface: 'desktop' })
-  // The desktop draws the name in the hero showcase (an Svg).
+  // The desktop draws the name in the character card's Svg alt.
   expect((await ui.findAll({ type: 'Svg' })).some(s => /Scout Juniper/.test(String(s.props.alt)))).toBe(true)
   await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'tile-fantasy-wizard-hat' })
   // Tiles are card Buttons: their label says what is worn.
   expect((await ui.find({ type: 'Button', key: 'tile-fantasy-wizard-hat' }))?.props.label).toBe('✓ Wizard hat')
-  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'tab-role' })
+  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'screen-role' })
   await $.ui.input({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'names-Explore', text: 'Merlin, Morgana' })
+  await $.ui.press({ plugin: 'agent-crew', requestId: 'agent-crew-style', key: 'back' })
   expect((await ui.findAll({ type: 'Svg' })).some(s => /Merlin/.test(String(s.props.alt)))).toBe(true)
   await ui.unmount()
 

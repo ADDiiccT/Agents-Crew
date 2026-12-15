@@ -2,6 +2,8 @@ import { expect, test } from 'claude-code/testing'
 
 import { itemSvg, lookSvg } from '../hooks/art'
 import {
+  DETAIL_HEIGHT,
+  HERO_HEIGHT,
   THEME,
   TIER_COLORS,
   TIER_LABELS,
@@ -9,11 +11,14 @@ import {
   escapeXml,
   heroSvg,
   levelBadgeSvg,
+  railIconSvg,
+  swatchSvg,
   tabIconSvg,
   tileSvg,
+  xpBarHeight,
   xpBarSvg,
 } from '../hooks/ui-art'
-import type { TabId, TileState } from '../hooks/ui-art'
+import type { RailIcon, TabId, TileState } from '../hooks/ui-art'
 import { ALL_ITEMS, DRAW_ORDER, SLOTS } from '../hooks/wardrobe'
 import type { Tier } from '../hooks/wardrobe'
 import { BASE_LOOK } from '../hooks/wardrobe/legacy'
@@ -215,4 +220,36 @@ test('badges, bars and the detail strip', async () => {
   const worn = detailStripSvg({ name: 'Fedora', tier: 'common', slotLabel: 'Hat', status: 'Equipped' })
   expect(worn.includes('%')).toBe(false)
   expect(worn).toContain('EQUIPPED')
+})
+
+test('the sizes the dressing room gives its Svgs are the ones they draw at', async () => {
+  const look = BASE_LOOK
+  const hero = heroSvg({ look, mood: 'working', accent: '#3BA37A', name: 'x', roleLabel: 'y', rank: 'z', level: 1, xpProgress: 0.3, xpText: '1 / 2', width: 480 })
+  expect(hero).toContain(`height="${HERO_HEIGHT}"`)
+  expect(detailStripSvg({ name: 'x', tier: 'rare', slotLabel: 'Hat', status: 'Locked', width: 400 })).toContain(`height="${DETAIL_HEIGHT}"`)
+  for (const o of [{}, { label: 'Earned' }, { height: 6 }, { label: 'x', height: 6 }]) {
+    expect(xpBarSvg({ progress: 0.5, width: 120, ...o })).toContain(`height="${xpBarHeight(o)}"`)
+  }
+})
+
+test('the save box art and the color swatches: pixel icons at their sizes', async () => {
+  const icons: RailIcon[] = ['save', 'discard', 'dot']
+  const drawn = icons.map(icon => railIconSvg(icon, THEME.glow))
+  for (const svg of drawn) {
+    expect(wellFormed(svg)).toBe(true)
+    expect(svg).toContain('shape-rendering="crispEdges"')
+    expect(svg).toContain('width="14" height="14"')
+  }
+  expect(new Set(drawn).size).toBe(icons.length)
+  const plain = swatchSvg('#4A86E8')
+  const picked = swatchSvg('#4A86E8', true)
+  for (const svg of [plain, picked, swatchSvg('not a color', false, 30)]) {
+    expect(wellFormed(svg)).toBe(true)
+    expect(svg).toContain('shape-rendering="crispEdges"')
+  }
+  expect(plain).toContain('#4A86E8')
+  expect(plain).toContain('width="22" height="22"')
+  // Selected: a bright ring.
+  expect(picked).toContain(THEME.glow)
+  expect(plain).not.toContain(THEME.glow)
 })
