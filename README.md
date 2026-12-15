@@ -1,30 +1,68 @@
 <p align="center">
-  <img src="docs/images/hero.svg" width="100%" alt="Agent Crew: a parade of pixel Claude critters dressed as an explorer, wizard, knight, astronaut, engineer, barista, musician and a golden legend" />
+  <img src="docs/images/hero.svg" width="100%" alt="Agent Crew: a parade of pixel Claude critters dressed as an explorer, a wizard, a shogun, a netrunner, a moonwalker, a chairman, a king, a marshal, a barista and a golden legend" />
+</p>
+
+<h3 align="center">Your Claude Code agents, as a crew of pixel critters you watch, dress, level up and collect.</h3>
+
+<p align="center">
+  <img alt="Version 0.5.2" src="https://img.shields.io/badge/version-0.5.2-4CC9FF?style=flat-square&labelColor=0B1020" />
+  <img alt="A Claude Code mod" src="https://img.shields.io/badge/Claude%20Code-mod-D97757?style=flat-square&labelColor=0B1020" />
+  <img alt="279 items in 11 themes" src="https://img.shields.io/badge/wardrobe-279%20items%20%C2%B7%2011%20themes-A35CFF?style=flat-square&labelColor=0B1020" />
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3DDC97?style=flat-square&labelColor=0B1020" /></a>
 </p>
 
 <p align="center">
-  <b>Watch your Claude Code agents work, as a crew of pixel critters you dress, level up and collect.</b><br />
-  Live cards for every agent and subagent, with XP, levels, rare loot and a game-style dressing room.
+  Live cards for every agent and subagent, with XP, levels, rare loot and a game-style dressing room.<br />
+  On the desktop app and in the terminal.
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> ·
-  <a href="#whats-new">What's new</a> ·
+  <a href="#install"><b>Install</b></a> ·
+  <a href="#whats-new-in-052">What's new</a> ·
+  <a href="#a-quick-tour">Tour</a> ·
   <a href="#what-you-get">What you get</a> ·
   <a href="#the-dressing-room">Dressing room</a> ·
   <a href="#xp-levels-and-loot">XP and loot</a> ·
   <a href="#fair-play">Fair play</a>
 </p>
 
-<!-- SCREENSHOTS
+<!-- Real app screenshots can go in docs/screenshots/ later (crew-pane, dressing-room, goals, compact .png) and be linked here. -->
+
+## What's new in 0.5.2
+
+- 🧥 **A rebuilt dressing room that never scrolls.** Your character, poses, Dice / Undo / Reset and the SAVE box on the left; slot tabs, the next unlock and a paged item grid (◀ 1 / 3 ▶, sorted Common → Legendary, with a theme menu) on the right.
+- 💾 **Outfits are drafts until you press SAVE.** Discard throws them away, and **Done** asks: Save, Discard or Keep editing.
+- 🏆 **A new Goals screen:** a crew emblem with an XP ring, next-unlock cards with the real item art, and a trophy shelf of milestones.
+- 🗂️ **Goals, Presets & share codes, and Role are screens of their own**, with **← Back**. A pane that's too small asks to be made a bit wider instead of cutting things off.
+- 🎌 **Six new theme packs:** Corporate, Cyberpunk, Medieval, Military, Japanese and Space agency. 133 new items, 12 of them legendary.
+
+Full notes for every version are in [Release notes](#release-notes).
+
+## A quick tour
+
 <p align="center">
-  <img src="docs/screenshots/crew-pane.png" width="720" alt="The Crew pane with three agents working" />
+  <img src="docs/images/locker.png" width="860" alt="The dressing room: the Explorer with an unsaved pith helmet on the left above the SAVE box, slot tabs, the next unlock and a page of hats on the right" />
+  <br /><sub><b>The dressing room.</b> Everything on one screen, no scrolling. Try things on, then press SAVE.</sub>
 </p>
 
-| Dressing room | Goals | Compact view |
-| --- | --- | --- |
-| <img src="docs/screenshots/dressing-room.png" alt="The dressing room" /> | <img src="docs/screenshots/goals.png" alt="The Goals screen" /> | <img src="docs/screenshots/compact.png" alt="The compact view" /> |
--->
+<p align="center">
+  <img src="docs/images/goals.png" width="860" alt="The Goals screen: a crew level emblem with an XP ring, three next-unlock cards with item art, a trophy shelf of milestones and XP by role" />
+  <br /><sub><b>Goals.</b> Your crew level, what unlocks next, and the trophy shelf.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/screens.png" width="100%" alt="Two screens side by side: Presets and share codes, with three saved looks; and Role, with label, names, color, cost alert, variety and mix-ins" />
+  <br /><sub><b>Presets & share codes</b> and <b>Role</b>, each a screen of its own.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/terminal.png" width="100%" alt="Two terminal windows: the Crew pane with three agent cards drawn in text, and the dressing room as text and emoji" />
+  <br /><sub><b>In the terminal.</b> The same crew and the same room, in text and emoji.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/packs.png" width="100%" alt="Six new theme packs, two critters each dressed head to toe: Corporate, Cyberpunk, Medieval, Military, Japanese and Space agency" />
+</p>
 
 ---
 
@@ -63,9 +101,10 @@ claude --plugin-dir ./Agents-Crew
 
 </details>
 
-## What's new
+## Release notes
 
 **0.5.2**
+- 🎌 **Six theme packs:** Corporate, Cyberpunk, Medieval, Military, Japanese and Space agency, about 22 items each across all four tiers. Their 12 legendaries unlock with the existing milestones. The wardrobe now holds 279 items in 11 themes.
 - 💾 **Save button in the dressing room.** Outfit changes (items, dice, Undo, Reset, presets, share codes, mix-ins) are now a draft: the room's preview shows them, your agents keep their saved look until you press **SAVE**. **Discard** drops them. Pressing **Done** with unsaved changes asks whether to save, discard or keep editing. Role settings (label, names, color, cost alert, variety) still save straight away.
 - 🧥 **A calmer dressing room that never scrolls.** Your character on the left with its poses, Dice, Undo, Reset and the SAVE box; the slot tabs and a grid of items on the right. Fewer borders and badges, more room to breathe, one accent color.
 - 📄 **Pages instead of a scrollbar.** The item grid shows as many tiles as the pane holds, with ◀ 1 / 3 ▶ to turn the page. A slot opens on the page with the item you're wearing. If the pane is too small for the room, it says so (make it a bit wider or taller) instead of cutting things off, and still offers a way on: **← Back**, **Done**, or Save / Discard / Keep editing.
@@ -140,11 +179,9 @@ Also included:
 
 `/crew-style` opens a dark, game-style locker where you dress each role.
 
-<img align="right" src="docs/images/locker.png" width="300" alt="The dressing room: an Explorer on a spotlit stage, the next unlock, slot tabs and a grid of hats" />
-
 - **Pick a role** from the menu in the header (it shows each role's level) and a **pose** (Working, Waiting, Finished, Failed) to see your character on its card.
-- **Eleven slots:** Hat, Outfit, Back, Prop, Face, Mouth, Eyes, Color, Pet, Scene and Effect. Items run from Common to Legendary, with locked ones mixed in, and a theme menu filters them (Adventure, Fantasy, Sci-fi, Cozy, Basics). New items are marked with a dot on their tab.
-- **Pages, never a scrollbar:** the grid holds as many tiles as fit and ◀ ▶ turns the page. A slot opens on the page with what you're wearing. A pane that's too small says so with a friendly hint.
+- **Eleven slots:** Hat, Outfit, Back, Prop, Face, Mouth, Eyes, Color, Pet, Scene and Effect. Items run from Common to Legendary, with locked ones mixed in, and a theme menu filters them: Adventure, Fantasy, Sci-fi, Cozy, Corporate, Cyberpunk, Medieval, Military, Japanese, Space agency and Basics (279 items in all). New items are marked with a dot on their tab.
+- **The room never scrolls.** Pages instead of a scrollbar: the grid holds as many tiles as fit and ◀ ▶ turns the page. A slot opens on the page with what you're wearing. A pane that's too small says so with a friendly hint.
 - **Try on locked items** to preview them. The preview is never saved, and the line under the grid says exactly how to unlock the item.
 - 🎲 **Randomize** from what the role has unlocked. Lock slots to keep them through the dice, and **Undo** if you don't like the result.
 - **Goals, Presets and Role** are screens of their own, opened from the header and closed with **← Back**:
@@ -152,12 +189,11 @@ Also included:
   - **Presets & share codes:** save looks, apply them to any role, and share a `CREW1-…` code with friends. Items they haven't unlocked are left off.
   - **Role:** label, name pool and accent color on the left; cost alert and variety on the right. These save as soon as you change them. **Mix-ins** are picked here too: they give agents of the same role small variations, so a crew of five Explorers doesn't look like clones.
 - 💾 **Save when you're happy.** Outfit changes stay a draft (marked **Unsaved changes**, and ● in the role list) until you press **SAVE**, which keeps every role you changed. **Discard** throws them away. Your agents keep their saved look until then. Closing with **Done** asks first.
+
 In the terminal, the same room works as plain text with emoji. Minimized to a desktop widget, it shows a glance of the role you're dressing.
 
-<br clear="right" />
-
 <p align="center">
-  <img src="docs/images/showcase.png" width="600" alt="Eight critters dressed in the Adventure, Fantasy, Sci-fi and Cozy themes" />
+  <img src="docs/images/showcase.png" width="600" alt="Eight critters dressed in the first four themes: Adventure, Fantasy, Sci-fi and Cozy" />
 </p>
 
 ## XP, levels and loot
@@ -173,16 +209,8 @@ Every role levels up from its own agents' work, and all roles together make your
 </p>
 
 <p align="center">
-  <img src="docs/images/legendary.svg" width="100%" alt="All 17 legendary items, each with the milestone that unlocks it" />
+  <img src="docs/images/legendary.svg" width="100%" alt="All 29 legendary items, each with the milestone that unlocks it" />
 </p>
-
-<details>
-<summary><b>The Goals screen</b>: your levels, what's about to unlock, and every milestone</summary>
-<br />
-<p align="center">
-  <img src="docs/images/goals.png" width="420" alt="The Goals screen: crew level, the closest unlocks, XP by role and the legendary milestones" />
-</p>
-</details>
 
 <details>
 <summary><b>A peek at the wardrobe</b>: 32 items from the second wave</summary>
@@ -212,6 +240,23 @@ Every role levels up from its own agents' work, and all roles together make your
 | Nebula (color) | Heavy lifter: have one agent use 1,000,000 tokens |
 | Golden aura (effect) | Marathon: have one agent run for over 30 minutes |
 | Golden sunrise (scene) | Early bird: finish an agent between 5 and 7 am |
+
+The six theme packs add 12 more legendaries, each earned with one of the same milestones:
+
+| Item | Milestone |
+| --- | --- |
+| Golden bull (pet, Corporate) | Centurion |
+| Golden briefcase (prop, Corporate) | Heavy lifter |
+| Neon katana (prop, Cyberpunk) | All out |
+| Neon owl (pet, Cyberpunk) | Night owl |
+| Imperial crown (hat, Medieval) | Touched by Opus |
+| Holy Grail (prop, Medieval) | On fire |
+| Marshal's cap (hat, Military) | Flawless |
+| Squad standard (prop, Military) | Full squad |
+| Dawn kabuto (hat, Japanese) | Early bird |
+| Golden katana (prop, Japanese) | Speedrun |
+| Gold visor helmet (hat, Space agency) | Polyglot |
+| Satellite buddy (pet, Space agency) | Trail regular |
 
 Milestones are read from the crew history, which keeps the latest 200 agents. Once earned, a milestone stays earned.
 
@@ -249,7 +294,8 @@ Agent Crew is a Claude Code plugin with a hooks module, written in TypeScript (n
 claude --plugin-dir .            # run Claude Code with your local copy
 claude plugin test .             # run the test suite
 claude plugin validate . --strict
-node --import ./docs/art/register.mjs docs/art/make-readme-art.mjs   # redraw the README images
+node --import ./docs/art/register.mjs docs/art/make-readme-art.mjs   # redraw the banner, rarity ladder and legendary gallery
+node --import ./docs/art/register.mjs docs/art/make-screens.mjs      # redraw the screens from the mod's real render trees
 ```
 
 | Path | What's there |
@@ -260,7 +306,7 @@ node --import ./docs/art/register.mjs docs/art/make-readme-art.mjs   # redraw th
 | `hooks/unlocks.ts` | Legendary milestones |
 | `hooks/seal.ts` | The tamper seal |
 | `hooks/wardrobe/` | Every item, by theme |
-| `docs/art/` | Draws the README images with the mod's own art code |
+| `docs/art/` | Draws the README images with the mod's own art code and render trees |
 | `tests/` | The test suite |
 
 ## License

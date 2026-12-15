@@ -63,16 +63,19 @@ function hero() {
   const crew = [
     { name: 'Scout Juniper', role: 'Explorer', color: '#3DDC97', look: look({ hat: 'adventure-pith', outfit: 'adventure-khaki-vest', back: 'adventure-backpack', prop: 'adventure-compass', pet: 'adventure-pup' }) },
     { name: 'Merlo', role: 'Wizard', color: '#A35CFF', look: look({ hat: 'fantasy-wizard-hat', outfit: 'fantasy-wizard-robe', face: 'fantasy-wizard-beard', prop: 'fantasy-magic-staff', effect: 'fantasy-sparkles' }) },
-    { name: 'Sir Ember', role: 'Knight', color: '#F4B23E', look: look({ hat: 'fantasy-knight-helmet', outfit: 'fantasy-breastplate', back: 'fantasy-cape', prop: 'fantasy-flame-sword', pet: 'fantasy-baby-dragon' }) },
-    { name: 'Nova', role: 'Astronaut', color: '#4CC9FF', look: look({ body: 'basic-sky', hat: 'scifi-space-helmet', outfit: 'scifi-space-suit', back: 'scifi-jetpack', pet: 'scifi-ufo' }) },
-    { name: 'Byte', role: 'Engineer', color: '#7DD3FC', look: look({ body: 'basic-charcoal', hat: 'scifi-visor-cap', outfit: 'scifi-cyber-armor', face: 'scifi-cyber-eyepiece', prop: 'scifi-plasma-sword', pet: 'scifi-tiny-robot' }) },
+    { name: 'Kaito', role: 'Shogun', color: '#FF6B7A', look: look({ hat: 'japanese-dawn-kabuto', face: 'japanese-menpo', outfit: 'japanese-samurai-armor', prop: 'japanese-golden-katana', pet: 'japanese-shiba' }) },
+    { name: 'Glitch', role: 'Netrunner', color: '#FF4FD8', look: look({ body: 'cyberpunk-chrome', hat: 'cyberpunk-mohawk', face: 'cyberpunk-neon-visor', outfit: 'cyberpunk-techwear', prop: 'cyberpunk-neon-katana', pet: 'cyberpunk-cyber-cat' }) },
+    { name: 'Nova', role: 'Moonwalker', color: '#4CC9FF', look: look({ hat: 'space-eva-helmet', outfit: 'space-eva-suit', back: 'space-life-support', prop: 'space-flag', pet: 'space-rover' }) },
+    { name: 'Sterling', role: 'Chairman', color: '#7FB2FF', look: look({ hat: 'corporate-top-hat', face: 'corporate-monocle', outfit: 'corporate-power-suit', prop: 'corporate-golden-briefcase', pet: 'corporate-golden-bull' }) },
+    { name: 'King Alder', role: 'Monarch', color: '#E8B04B', look: look({ hat: 'medieval-imperial-crown', face: 'medieval-royal-beard', outfit: 'medieval-ermine-robe', back: 'medieval-royal-cape', prop: 'medieval-scepter', pet: 'medieval-falcon' }) },
+    { name: 'Maj. Flint', role: 'Marshal', color: '#9DBB6A', look: look({ hat: 'military-marshal-cap', face: 'military-aviators', outfit: 'military-dress-uniform', prop: 'military-squad-standard', pet: 'military-guard-dog' }) },
     { name: 'Mocha', role: 'Barista', color: '#F472B6', look: look({ body: 'basic-rose', hat: 'cozy-beanie', outfit: 'cozy-apron', prop: 'cozy-mug', pet: 'cozy-cat' }) },
-    { name: 'Riff', role: 'Musician', color: '#34D399', look: look({ hat: 'cozy-headphones', outfit: 'cozy-hoodie', back: 'cozy-guitar', pet: 'cozy-owl', effect: 'cozy-music-notes' }) },
     { name: 'Goldie', role: 'Legend', color: '#FFDB8F', look: look({ body: 'basic-gold', hat: 'adventure-legend-hat', outfit: 'cozy-crew-sweater', back: 'back-phoenix-wings', effect: 'fx-golden-aura' }) },
   ]
-  const cellW = 136
+  for (const c of crew) for (const id of Object.values(c.look)) if (id !== 'none' && !ITEM_BY_ID.has(id)) throw new Error(`hero: no item ${id}`)
+  const cellW = 110
   const cellH = Math.round((cellW * 20) / 26)
-  const gap = 8
+  const gap = 6
   const rowW = crew.length * cellW + (crew.length - 1) * gap
   const x0 = (W - rowW) / 2
   const floor = 318
@@ -83,10 +86,10 @@ function hero() {
     const y = floor - cellH + 6
     const fig = nest(lookSvg(c.look, 'working', 1, { still: true, bare: true, accent: c.color }), 0, 0, cellW, cellH)
     figures +=
-      `<ellipse cx="${x + cellW / 2}" cy="${floor + 4}" rx="44" ry="7" fill="${c.color}" opacity=".18"/>` +
+      `<ellipse cx="${x + cellW / 2}" cy="${floor + 4}" rx="38" ry="6" fill="${c.color}" opacity=".18"/>` +
       `<g class="bob" style="animation-delay:${(-i * 0.37).toFixed(2)}s"><g transform="translate(${x} ${y})">${fig}</g></g>` +
-      `<text x="${x + cellW / 2}" y="${floor + 34}" text-anchor="middle" font-size="13" font-weight="700" fill="${THEME.text}">${esc(c.name)}</text>` +
-      `<text x="${x + cellW / 2}" y="${floor + 50}" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="${c.color}">${esc(c.role.toUpperCase())}</text>`
+      `<text x="${x + cellW / 2}" y="${floor + 34}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${THEME.text}">${esc(c.name)}</text>` +
+      `<text x="${x + cellW / 2}" y="${floor + 50}" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="${c.color}">${esc(c.role.toUpperCase())}</text>`
   })
 
   // Twinkling stars behind the title.
@@ -99,7 +102,7 @@ function hero() {
   }
 
   return (
-    `<svg ${NS} viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" role="img" aria-label="Agent Crew: a crew of pixel Claude critters in themed outfits">` +
+    `<svg ${NS} viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" role="img" aria-label="Agent Crew: a parade of pixel Claude critters dressed from eleven themes">` +
     `<style>` +
     `@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}` +
     `@keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}` +
