@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="#install"><b>Install</b></a> ·
-  <a href="#whats-new-in-052">What's new</a> ·
+  <a href="#whats-new-in-053">What's new</a> ·
   <a href="#a-quick-tour">Tour</a> ·
   <a href="#what-you-get">What you get</a> ·
   <a href="#the-dressing-room">Dressing room</a> ·
