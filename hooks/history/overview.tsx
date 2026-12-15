@@ -179,7 +179,7 @@ export function overviewScreen(kit: HistoryKit, d: HistoryData): RenderNode | un
     sections.push(
       <Box key="ov-latest" flexDirection="column">
         {kit.title('ov-latest-title', 'Latest runs', d.range === 'all' ? `${plural(d.entries.length, 'run')} kept` : `${plural(d.entries.length, 'run')} in the ${RANGE_WORDS[d.range]}`)}
-        {d.entries.slice(0, plan.latest).map((run, i) => runRow(kit, run, d.styles, i % 2 === 0))}
+        {d.entries.slice(0, plan.latest).map((run, i) => runRow(kit, run, d.styles, i % 2 === 0, d.privacy))}
       </Box>,
     )
   }

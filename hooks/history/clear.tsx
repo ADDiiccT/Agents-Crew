@@ -1,6 +1,7 @@
 // The Clear history screen: what clearing erases (runs, reported cost,
-// tokens), that XP, levels and unlocks are kept, and three ways on: Export
-// CSV first, Yes, clear history, Keep it. Only Yes clears.
+// tokens), that XP, levels and unlocks are kept, and the ways on: Export CSV
+// first, Erase task text only (while a kept run has some), Yes, clear
+// history, Keep it. Only Yes clears; Erase task text only keeps every run.
 
 import type { RenderNode } from 'claude-code'
 import { formatTokens } from '../roles'
@@ -10,7 +11,9 @@ import type { HistoryData, HistoryKit } from './kit'
 import { summary } from './stats'
 import { cellsOf, linesOf, wrapLines } from '../room/fit'
 
-export type ClearActions = { exportFirst: () => unknown; yes: () => unknown; keep: () => unknown }
+type ClearButton = [string, string, () => unknown, Parameters<HistoryKit['chip']>[3]]
+
+export type ClearActions = { exportFirst: () => unknown; eraseTasks: () => unknown; yes: () => unknown; keep: () => unknown }
 
 /** What clearing erases: every run kept and every day's totals. */
 export function clearWords(d: HistoryData): { erase: string; keep: string } {
@@ -29,8 +32,10 @@ export function clearScreen(kit: HistoryKit, d: HistoryData, act: ClearActions):
   const { Box, Text } = kit.el
   const { Svg, K, u, stack } = kit
   const words = clearWords(d)
-  const buttons: [string, string, () => unknown, Parameters<HistoryKit['chip']>[3]][] = [
+  const hasTaskText = d.allEntries.some(run => run.description !== '')
+  const buttons: ClearButton[] = [
     ['clear-export', 'Export CSV first', act.exportFirst, { icon: 'export' }],
+    ...(hasTaskText ? [['erase-tasks', 'Erase task text only', act.eraseTasks, { ghost: true }] as ClearButton] : []),
     ['clear-yes', 'Yes, clear history', act.yes, { danger: true, icon: 'trash' }],
     ['clear-no', 'Keep it', act.keep, { active: true }],
   ]

@@ -8,7 +8,8 @@ import type { Mood } from './art'
 import { agentLook } from './looks'
 import { EDITOR, checkUnlocks, drawDressingRoom, loadWardrobe, noteCrew, noteRoomClosed, openDressingRoom, textBar } from './dressing-room'
 import { awardFinished, checkSeal, loadProgress, progressToasts, sealedGet, sealedUpdate } from './state'
-import { HISTORY_KEEP, loadDays, projectName, recordDays } from './history/data'
+import { HISTORY_KEEP, loadDays, privacyNow, projectName, recordDays } from './history/data'
+import { taskText } from './history/stats'
 import { drawHistory } from './history/pane'
 import { THEME, levelBadgeSvg, xpBarHeight, xpBarSvg } from './ui-art'
 import { agentXpPreview, crewLevelInfo, emptyProgress, itemAvailable, levelInfo, roleXp, streakInfo, totalXp } from './xp'
@@ -275,12 +276,14 @@ async function sync($: $): Promise<void> {
 /** Keeps finished agents in the crew history, newest first, across sessions. */
 async function archive($: $, agents: CrewAgent[]): Promise<HistoryEntry[]> {
   const project = await projectName($)
+  // The task-text setting applies here, so text set to hidden is never saved.
+  const level = await privacyNow($)
   const entries: HistoryEntry[] = agents.map(a => ({
     id: a.id,
     name: a.name,
     role: a.role,
     type: a.type,
-    description: a.description,
+    description: taskText(a.description, level),
     status: a.status,
     model: a.model,
     effort: a.effort ?? '',
@@ -406,6 +409,7 @@ async function loadSaved($: $): Promise<void> {
   }
 
   await loadDays($, await read($, history)).catch(() => undefined)
+  await privacyNow($).catch(() => undefined)
   await loadWardrobe($).catch(() => undefined)
   // XP for work done before XP existed (or in another session), with no toasts.
   await loadProgress($, await read($, history)).catch(() => undefined)

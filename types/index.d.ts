@@ -107,6 +107,9 @@ export type HistoryEntry = {
   endedAt: number
 }
 
+/** How much of each run's task text the crew history keeps and shows: all, the first 40 characters, or none. */
+export type TaskPrivacy = 'off' | 'short' | 'hidden'
+
 /** Totals for a set of runs (a day, or a day's slice by model, role or project). */
 export type HistoryBucket = {
   runs: number
@@ -181,6 +184,8 @@ declare module 'claude-code' {
       confirmClear: boolean
       dismissed: string[]
       history: Shaped<HistoryEntry[]>
+      /** History: how much task text runs keep and show (mirrors $.store 'taskPrivacy'). */
+      taskPrivacy: TaskPrivacy
       /** Daily rollups for the History pane (mirrors $.store 'days'). */
       historyDays: Shaped<DaysRecord>
       /** Dressing room: the open slot tab. */

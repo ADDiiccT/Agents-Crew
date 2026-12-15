@@ -3,12 +3,13 @@
 // No atoms here: the pane (pane.tsx) reads them and hands screens a kit.
 
 import type { ElementTable, RenderInput, RenderNode, UiPressArgument } from 'claude-code'
-import type { DayTotals, HistoryEntry, RoleStyle } from '../../types'
+import type { DayTotals, HistoryEntry, RoleStyle, TaskPrivacy } from '../../types'
 import { formatCost, formatElapsed, formatTokens, modelColor, prettyModel, styleOf } from '../roles'
 import { THEME } from '../ui-art'
 import { SIZES, addSizes, cellsOf, rowsOf } from '../room/fit'
 import type { Mode, Size, SvgElement } from '../room/fit'
 import { PX_PER_COL } from '../room/goals'
+import { taskText } from './stats'
 import type { Range, Summary } from './stats'
 import { BAD, GOOD, STOPPED, iconSvg } from './history-art'
 import type { IconId } from './history-art'
@@ -36,6 +37,8 @@ export type HistoryData = {
   allEntries: HistoryEntry[]
   sum: Summary
   styles: Record<string, RoleStyle>
+  /** How much task text runs show. */
+  privacy: TaskPrivacy
   now: number
 }
 
@@ -170,6 +173,12 @@ export const runMark = (status: string): { mark: string; color: string } =>
 export const runNumbers = (run: HistoryEntry): string =>
   `${formatTokens(run.tokensIn + run.tokensOut)} tokens · ${cost(run.costUsd)} · ${formatElapsed(run.endedAt - run.startedAt)} · ${formatWhen(run.endedAt)}`
 
+/** The task-text chip's words, by level. */
+export const PRIVACY_CHIPS: Record<TaskPrivacy, string> = { off: 'Task text: full', short: 'Task text: short', hidden: 'Task text: hidden' }
+
+/** What a run row says it did, at the level: 'task hidden' when hidden, '' when it kept none. */
+export const taskShown = (run: HistoryEntry, level: TaskPrivacy): string => (level === 'hidden' ? 'task hidden' : taskText(run.description, level))
+
 /** The height a run row takes: two lines (one in the terminal). */
 export const runRowSize = (kit: HistoryKit): Size => (kit.isText ? kit.u(1) : kit.u(2 * kit.K.text))
 
@@ -177,8 +186,9 @@ export const runRowSize = (kit: HistoryKit): Size => (kit.isText ? kit.u(1) : ki
  * One run: ✓ or ✗, its name in its role's color and what it did; under it
  * the model, tokens, cost, time and when. The terminal: all on one line.
  */
-export function runRow(kit: HistoryKit, run: HistoryEntry, styles: Record<string, RoleStyle>, isZebra: boolean): RenderNode {
+export function runRow(kit: HistoryKit, run: HistoryEntry, styles: Record<string, RoleStyle>, isZebra: boolean, level: TaskPrivacy = 'off'): RenderNode {
   const { Box, Text } = kit.el
+  const task = taskShown(run, level)
   const style = styleOf(run.role, styles)
   const m = runMark(run.status)
   const markColor = kit.Svg ? m.color : undefined
@@ -191,7 +201,7 @@ export function runRow(kit: HistoryKit, run: HistoryEntry, styles: Record<string
           <Text color={m.color}>{m.mark}</Text> <Text weight="semibold" color={style.color}>{run.name}</Text>
           <Text dimColor>
             {model ? ` · ${model}` : ''} · {runNumbers(run)}
-            {run.description ? ` · ${run.description}` : ''}
+            {task ? ` · ${task}` : ''}
           </Text>
         </Text>
       </Box>
@@ -202,7 +212,7 @@ export function runRow(kit: HistoryKit, run: HistoryEntry, styles: Record<string
     <Box key={`h-${run.id}`} flexDirection="column" paddingX={1} {...(isZebra ? { backgroundColor: THEME.panel } : {})}>
       <Text size="caption" maxLines={1} wrap="truncate-end" color={kit.textColor}>
         <Text weight="bold" color={markColor}>{m.mark}</Text> <Text weight="semibold" color={style.color}>{run.name}</Text>
-        <Text color={kit.dim}>{run.description ? ` · ${run.description}` : ''}</Text>
+        <Text color={kit.dim}>{task ? ` · ${task}` : ''}</Text>
       </Text>
       <Text size="caption" tabular maxLines={1} wrap="truncate-end" color={kit.dim}>
         {model ? <Text color={mColor}>◆ {model} · </Text> : null}

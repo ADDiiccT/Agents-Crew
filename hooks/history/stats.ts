@@ -1,7 +1,7 @@
 // Pure number-crunching for the History pane: daily rollups of finished runs
 // and the views the screens draw from them. No `$`, no atoms: plain JS only.
 
-import type { DayTotals, DaysRecord, HistoryBucket, HistoryEntry } from '../../types'
+import type { DayTotals, DaysRecord, HistoryBucket, HistoryEntry, TaskPrivacy } from '../../types'
 
 /** Ids remembered as counted, so a run is never counted twice. */
 export const SEEN_CAP = 2000
@@ -318,6 +318,25 @@ export function failurePatterns(entries: readonly HistoryEntry[]): FailurePatter
   }
 }
 
+// ---------------------------------------------------------------- task text
+
+/** The task-text levels, in the order the chip steps through them. */
+export const TASK_PRIVACY: readonly TaskPrivacy[] = ['off', 'short', 'hidden']
+/** Characters a short task keeps. */
+export const SHORT_TASK = 40
+/** A saved level, or 'off' for anything else. */
+export const cleanPrivacy = (raw: unknown): TaskPrivacy => (raw === 'short' || raw === 'hidden' ? raw : 'off')
+
+/** A run's task text at a level: whole, its first 40 characters and '…', or ''. Applying it twice changes nothing more. */
+export function taskText(description: unknown, level: TaskPrivacy): string {
+  const text = typeof description === 'string' ? description : ''
+  if (level === 'hidden') return ''
+  if (level === 'off') return text
+  const chars = Array.from(text.trim())
+
+  return chars.length <= SHORT_TASK ? chars.join('') : `${chars.slice(0, SHORT_TASK).join('').trimEnd()}…`
+}
+
 // ---------------------------------------------------------------- CSV
 
 export const CSV_HEADER = [
@@ -349,8 +368,8 @@ export function csvCell(value: unknown): string {
 
 const numCell = (n: unknown): string => (typeof n === 'number' && Number.isFinite(n) ? String(n) : '0')
 
-/** The runs as CSV (CRLF lines): a header, then one row per run. */
-export function runsCsv(entries: readonly HistoryEntry[]): string {
+/** The runs as CSV (CRLF lines): a header, then one row per run; the task text at `level`. */
+export function runsCsv(entries: readonly HistoryEntry[], level: TaskPrivacy = 'off'): string {
   const rows = entries.map(e => {
     const ended = Number.isFinite(e.endedAt) && e.endedAt > 0 ? new Date(e.endedAt).toISOString() : ''
     const secs = Math.max(0, Math.round(((e.endedAt || 0) - (e.startedAt || 0)) / 100) / 10)
@@ -371,7 +390,7 @@ export function runsCsv(entries: readonly HistoryEntry[]): string {
       numCell(e.cacheWrite),
       (Number.isFinite(e.costUsd) ? e.costUsd : 0).toFixed(4),
       String(secs),
-      csvCell(e.description),
+      csvCell(taskText(e.description, level)),
     ].join(',')
   })
 

@@ -10,19 +10,20 @@
 // The pane's state lives in the `pages` atom under 'history-*' keys (the tab,
 // range and period as indexes, each list's page), the way the Goals screen
 // keeps its view; the clear question is the `confirmClear` atom, which
-// opening the pane resets.
+// opening the pane resets. How much task text runs show is the `taskPrivacy`
+// atom (saved in the store, see ./data.ts): the chip on the Runs tab steps it.
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, RenderInput, RenderNode } from 'claude-code'
-import type { DayTotals, HistoryEntry } from '../../types'
+import type { DayTotals, HistoryEntry, TaskPrivacy } from '../../types'
 import { lookEmoji, lookSvg } from '../art'
 import { lookOf } from '../looks'
 import { DEFAULT_STYLES, styleOf } from '../roles'
 import { THEME } from '../ui-art'
 import { SIZES, DEFAULT_ROWS, addSizes, besideLines, cellsOf, linesOf, rowsOf, svgOf, wrapLines } from '../room/fit'
 import type { Mode, Size } from '../room/fit'
-import { clearStats, exportCsv } from './data'
-import { inRange, localDay, summary } from './stats'
+import { clearStats, eraseTaskText, exportCsv, setPrivacy } from './data'
+import { TASK_PRIVACY, cleanPrivacy, inRange, localDay, summary } from './stats'
 import type { Range } from './stats'
 import { TITLE_H, pixelTitleSvg } from './history-art'
 import { PX_PER_COL, RANGES_SHOWN, RANGES_STORED, RANGE_CHIPS, RANGE_WORDS, TABS, TAB_LABELS, cost, makeKit, plural } from './kit'
@@ -30,7 +31,7 @@ import type { HistoryData, HistoryKit, Tab } from './kit'
 import { overviewScreen } from './overview'
 import { PERIODS, activityScreen } from './activity'
 import { breakdownScreen } from './breakdown'
-import { runsScreen } from './runs'
+import { privacyChip, runsScreen } from './runs'
 import { clearScreen } from './clear'
 
 type $ = EngineInterface
@@ -41,6 +42,14 @@ const historyDays = atom({ plugin: 'agent-crew', key: 'historyDays' } as const, 
 const styles = atom({ plugin: 'agent-crew', key: 'styles' } as const, DEFAULT_STYLES, { shape: 'styles-1' })
 const confirmClear = atom({ plugin: 'agent-crew', key: 'confirmClear' } as const, false)
 const pages = atom({ plugin: 'agent-crew', key: 'pages' } as const, {}, { shape: 'pages-1' })
+const taskPrivacy = atom({ plugin: 'agent-crew', key: 'taskPrivacy' } as const, 'off')
+
+/** What the chip toasts on a change of level. */
+const PRIVACY_TOASTS: Record<TaskPrivacy, string> = {
+  off: 'Task text: full. Runs keep their whole task.',
+  short: 'Task text: short. Runs keep the first 40 characters of their task.',
+  hidden: 'Task text: hidden. Runs keep no task text. To erase text already kept, use Clear history.',
+}
 
 export const HISTORY_PANE = 'agent-crew-history'
 export const TITLE_TEXT = 'Crew intelligence'
@@ -71,6 +80,7 @@ export async function drawHistory($: $, e: RenderInput<'Pane'>) {
   const allStyles = await read($, styles)
   const isConfirming = await read($, confirmClear)
   const pageMap = (await read($, pages)) as Record<string, number>
+  const privacy = cleanPrivacy(await read($, taskPrivacy))
   const now = await $.clock.now()
   const page = (key: string): number => (typeof pageMap[key] === 'number' && Number.isFinite(pageMap[key]) ? pageMap[key]! : 0)
   const turn = async (key: string, to: number): Promise<void> => {
@@ -85,7 +95,7 @@ export async function drawHistory($: $, e: RenderInput<'Pane'>) {
   const allDays = Array.isArray(rec?.days) ? rec.days : []
   const days = inRange(allDays, range, now)
   const allEntries = Array.isArray(entries) ? entries : []
-  const d: HistoryData = { range, days, allDays, entries: entriesInRange(allEntries, range, now), allEntries, sum: summary(days), styles: allStyles, now }
+  const d: HistoryData = { range, days, allDays, entries: entriesInRange(allEntries, range, now), allEntries, sum: summary(days), styles: allStyles, privacy, now }
   const isEmpty = allEntries.length === 0 && allDays.length === 0
 
   // Minimized to a desktop widget: a glance only.
@@ -124,6 +134,17 @@ export async function drawHistory($: $, e: RenderInput<'Pane'>) {
     await clearStats($)
     await update($, confirmClear, () => false)
     toast('Crew history cleared. XP, levels and unlocks are kept.')
+  }
+
+  const nextPrivacy = async (): Promise<void> => {
+    const next = TASK_PRIVACY[(TASK_PRIVACY.indexOf(privacy) + 1) % TASK_PRIVACY.length]!
+    await setPrivacy($, next)
+    toast(PRIVACY_TOASTS[next])
+  }
+  const eraseTasks = async (): Promise<void> => {
+    const count = await eraseTaskText($)
+    await update($, confirmClear, () => false)
+    toast(`Task text erased from ${plural(count, 'run')}. Runs, totals and XP are kept.`)
   }
 
   const kitFor = (rows: number): HistoryKit => makeKit(e, table, Svg, mode, inner, rows, page, turn)
@@ -223,28 +244,30 @@ export async function drawHistory($: $, e: RenderInput<'Pane'>) {
 
   // ---- the body ----
   let body: RenderNode | undefined
-  if (isEmpty) body = emptyState(kit, critterLook, styleOf('Explore', allStyles).color)
-  else if (isConfirming) body = clearScreen(kit, d, { exportFirst: doExport, yes: clearNow, keep })
+  if (isEmpty) body = emptyState(kit, critterLook, styleOf('Explore', allStyles).color, privacyChip(kit, d, nextPrivacy))
+  else if (isConfirming) body = clearScreen(kit, d, { exportFirst: doExport, eraseTasks, yes: clearNow, keep })
   else if (d.entries.length === 0 && d.sum.runs === 0 && tab !== 'activity') body = rangeEmpty(kit, d, () => turn('history-range', RANGES_STORED.indexOf('all')))
   else if (tab === 'overview') body = overviewScreen(kit, d)
   else if (tab === 'activity') body = activityScreen(kit, d, period)
-  else if (tab === 'runs') body = runsScreen(kit, d)
+  else if (tab === 'runs') body = runsScreen(kit, d, nextPrivacy)
   else body = breakdownScreen(kit, d, tab)
   if (!body) return hint('taller')
 
   return frame(body)
 }
 
-/** No runs at all yet: a waiting critter and a friendly line. */
-function emptyState(kit: HistoryKit, look: ReturnType<typeof lookOf>, accent: string): RenderNode | undefined {
+/** No runs at all yet: a waiting critter, a friendly line and the task-text chip (when it fits). */
+function emptyState(kit: HistoryKit, look: ReturnType<typeof lookOf>, accent: string, chip: RenderNode): RenderNode | undefined {
   const { Box, Text } = kit.el
   const { Svg, K, u } = kit
   const head = 'No crew stats yet'
   const line = 'No finished agents yet. Each agent lands here when it ends, and stays across sessions.'
   const critterCols = Svg ? Math.ceil(78 / PX_PER_COL) + 2 : 0
-  const words = addSizes(u(K.text), u(linesOf(cellsOf(line), kit.columns - critterCols) * K.text), { px: 0, cells: Svg ? 1 : 0 })
-  const size: Size = Svg ? (rowsOf(u(60)) > rowsOf(words) ? u(60) : words) : words
-  if (!kit.fits(size)) return kit.fits(u(K.text)) ? <Text key="empty">{line}</Text> : undefined
+  const plain = addSizes(u(K.text), u(linesOf(cellsOf(line), kit.columns - critterCols) * K.text), { px: 0, cells: Svg ? 1 : 0 })
+  const sizeOf = (words: Size): Size => (Svg ? (rowsOf(u(60)) > rowsOf(words) ? u(60) : words) : words)
+  const withChip = addSizes(plain, u(K.chip), { px: 0, cells: Svg ? 1 : 0 })
+  const isChip = kit.fits(sizeOf(withChip))
+  if (!isChip && !kit.fits(sizeOf(plain))) return kit.fits(u(K.text)) ? <Text key="empty">{line}</Text> : undefined
   const text = (
     <Box key="empty-words" flexDirection="column" gap={Svg ? 1 : 0} flexShrink={1}>
       <Text weight="bold" color={kit.textColor} maxLines={1} wrap="truncate-end">
@@ -253,6 +276,11 @@ function emptyState(kit: HistoryKit, look: ReturnType<typeof lookOf>, accent: st
       <Text size="caption" color={kit.dim} dimColor={!Svg}>
         {line}
       </Text>
+      {isChip ? (
+        <Box key="empty-actions" flexDirection="row" columnGap={1}>
+          {chip}
+        </Box>
+      ) : null}
     </Box>
   )
   if (!Svg) return text

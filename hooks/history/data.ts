@@ -1,12 +1,13 @@
 // The History pane's saved data: daily rollups kept beside the runs list,
-// the clear and the CSV export. The pure maths is in ./stats.ts.
+// the clear, the task-text setting and the CSV export. The pure maths is in
+// ./stats.ts.
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { DayTotals, DaysRecord, HistoryBucket, HistoryEntry } from '../../types'
+import type { DayTotals, DaysRecord, HistoryBucket, HistoryEntry, TaskPrivacy } from '../../types'
 import { sealedGet, sealedUpdate } from '../state'
-import { SEEN_CAP, emptyDays, rollup, runsCsv, safeKey } from './stats'
+import { SEEN_CAP, cleanPrivacy, emptyDays, rollup, runsCsv, safeKey } from './stats'
 
 type $ = EngineInterface
 
@@ -16,6 +17,10 @@ export const HISTORY_KEEP = 500
 // Each file declares its own copy of an atom (same key, default and shape).
 const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-2' })
 const historyDays = atom({ plugin: 'agent-crew', key: 'historyDays' } as const, { days: [], seen: [] }, { shape: 'historyDays-1' })
+const taskPrivacy = atom({ plugin: 'agent-crew', key: 'taskPrivacy' } as const, 'off')
+
+/** The store key of the task-text setting (plain, not sealed: it earns nothing). */
+export const PRIVACY_KEY = 'taskPrivacy'
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const num0 = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
@@ -100,6 +105,59 @@ export async function clearStats($: $): Promise<void> {
   await sealedUpdate($, 'days', () => emptyDays())
 }
 
+// ---------------------------------------------------------------- task text
+
+/**
+ * The task-text setting as saved now (another session may have changed it),
+ * kept in step in this session; this session's when the store has none.
+ */
+export async function privacyNow($: $): Promise<TaskPrivacy> {
+  const saved = await $.store.get(PRIVACY_KEY).catch(() => undefined)
+  if (saved === undefined) return cleanPrivacy(await read($, taskPrivacy))
+  const level = cleanPrivacy(saved)
+  if ((await read($, taskPrivacy)) !== level) await update($, taskPrivacy, () => level)
+
+  return level
+}
+
+/** Saves the task-text setting; it applies to runs that end from now on, and to what the pane and CSV show. */
+export async function setPrivacy($: $, level: TaskPrivacy): Promise<void> {
+  await update($, taskPrivacy, () => level)
+  await $.store.set(PRIVACY_KEY, level)
+}
+
+/** Removes the task text from every kept run (runs, totals and XP stay); returns how many runs had some. */
+export async function eraseTaskText($: $): Promise<number> {
+  const strip = <T>(list: readonly T[]): { list: T[]; count: number } => {
+    let count = 0
+    const out = list.map(h => {
+      if (!isObj(h) || typeof h.description !== 'string' || h.description === '') return h
+      count += 1
+
+      return { ...h, description: '' }
+    })
+
+    return { list: out, count }
+  }
+  let count = 0
+  // Signed again by the mod, so the seal stays whole (no Modded mark).
+  await sealedUpdate($, 'history', held => {
+    const done = strip(Array.isArray(held) ? held : [])
+    count = done.count
+
+    return done.list
+  })
+  let shown = 0
+  await update($, history, list => {
+    const done = strip(list)
+    shown = done.count
+
+    return done.count > 0 ? done.list : list
+  })
+
+  return Math.max(count, shown)
+}
+
 /** The project folder's name ('' when unknown). */
 export async function projectName($: $): Promise<string> {
   try {
@@ -118,7 +176,7 @@ export async function exportCsv($: $): Promise<string> {
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const path = `${root}/.claude/crew-history-${day}.csv`
   // $.fs.write creates the directory as needed.
-  await $.fs.write(path, runsCsv(await read($, history)))
+  await $.fs.write(path, runsCsv(await read($, history), cleanPrivacy(await read($, taskPrivacy))))
 
   return path
 }

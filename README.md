@@ -5,10 +5,11 @@
 <h3 align="center">Your Claude Code agents, as a crew of pixel critters you watch, dress, level up and collect.</h3>
 
 <p align="center">
-  <img alt="Version 0.5.3" src="https://img.shields.io/badge/version-0.5.3-4CC9FF?style=flat-square&labelColor=0B1020" />
+  <img alt="Version 0.5.4" src="https://img.shields.io/badge/version-0.5.4-4CC9FF?style=flat-square&labelColor=0B1020" />
   <img alt="A Claude Code mod" src="https://img.shields.io/badge/Claude%20Code-mod-D97757?style=flat-square&labelColor=0B1020" />
   <img alt="279 items in 11 themes" src="https://img.shields.io/badge/wardrobe-279%20items%20%C2%B7%2011%20themes-A35CFF?style=flat-square&labelColor=0B1020" />
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3DDC97?style=flat-square&labelColor=0B1020" /></a>
+  <a href="https://github.com/ADDiiccT/Agents-Crew/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/ADDiiccT/Agents-Crew/actions/workflows/ci.yml/badge.svg" /></a>
 </p>
 
 <p align="center">
@@ -18,7 +19,7 @@
 
 <p align="center">
   <a href="#install"><b>Install</b></a> ·
-  <a href="#whats-new-in-053">What's new</a> ·
+  <a href="#whats-new-in-054">What's new</a> ·
   <a href="#a-quick-tour">Tour</a> ·
   <a href="#what-you-get">What you get</a> ·
   <a href="#the-dressing-room">Dressing room</a> ·
@@ -27,6 +28,12 @@
 </p>
 
 <!-- Real app screenshots can go in docs/screenshots/ later (crew-pane, dressing-room, goals, compact .png) and be linked here. -->
+
+## What's new in 0.5.4
+
+- 🔒 **Task text privacy.** A **Task text** chip on the History pane's Runs tab picks how much of each task is kept: **full**, **short** (first 40 characters) or **hidden** (never saved). It applies to the pane and the CSV straight away.
+- 🧽 **Erase task text only** on the Clear history screen blanks the text already kept, and keeps every run, total and your XP.
+- ✅ **Automated checks.** Every push and pull request now runs the validator and the full test suite on GitHub, and each version tag gets its own GitHub Release.
 
 ## What's new in 0.5.3
 
@@ -138,6 +145,11 @@ claude --plugin-dir ./Agents-Crew
 </details>
 
 ## Release notes
+
+**0.5.4**
+- 🔒 **Task text privacy** (full / short / hidden) on the History pane's Runs tab. Hidden text is never written to the store, and the level also masks older runs in the pane and the CSV.
+- 🧽 **Erase task text only** on the Clear history screen. Runs, day totals, XP and the tamper seal stay intact.
+- ✅ **CI:** GitHub Actions runs `claude plugin validate` and `claude plugin test` on every push and pull request. Version tags create a GitHub Release after checking the tag matches `plugin.json`.
 
 **0.5.3**
 - 📊 **A new History pane, "Crew intelligence"**, in the dressing room's style.
