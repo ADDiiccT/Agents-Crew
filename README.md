@@ -28,6 +28,20 @@
 
 <!-- Real app screenshots can go in docs/screenshots/ later (crew-pane, dressing-room, goals, compact .png) and be linked here. -->
 
+## What's new in 0.5.3
+
+- 📊 **Crew intelligence: a new History pane** (`/crew-history`) for what your crew costs and how it performs. It covers the last 7 days, 30 days or all time.
+- 🧮 **Overview:** finished tasks, completion rate, total tokens, reported model cost, cost per finished task, cache use and average time, plus which roles and models stop most often.
+- 📈 **Activity** by day, week or month, and side-by-side **Models**, **Roles** and **Projects**.
+- 📄 **Every run** in a paged list, and **Export CSV** to your project's `.claude` folder.
+- 🗑️ **Clear history asks first** on its own screen, offers to export first, and keeps your XP, levels and unlocks.
+- Like the dressing room, it **never scrolls**: every tab fits the pane.
+
+<p align="center">
+  <img src="docs/images/history/overview.png" width="860" alt="Crew intelligence overview: tiles for finished tasks, completion rate, reported cost, cost per task, tokens, cache use and average time, a panel of where runs stop by role and model, and the latest runs" />
+  <br /><sub><b>Crew intelligence.</b> Your crew's month at a glance (sample data).</sub>
+</p>
+
 ## What's new in 0.5.2
 
 - 🧥 **A rebuilt dressing room that never scrolls.** Your character, poses, Dice / Undo / Reset and the SAVE box on the left; slot tabs, the next unlock and a paged item grid (◀ 1 / 3 ▶, sorted Common → Legendary, with a theme menu) on the right.
@@ -58,6 +72,28 @@ Full notes for every version are in [Release notes](#release-notes).
 <p align="center">
   <img src="docs/images/terminal.png" width="100%" alt="Two terminal windows: the Crew pane with three agent cards drawn in text, and the dressing room as text and emoji" />
   <br /><sub><b>In the terminal.</b> The same crew and the same room, in text and emoji.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/history/activity.png" width="860" alt="The Activity tab: finished and unfinished runs per day as stacked bars over two weeks, with the reported cost as a line" />
+  <br /><sub><b>Activity.</b> Runs and cost by day, week or month (sample data).</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/history/models.png" width="49%" alt="The Models tab: Opus, Sonnet and Haiku compared by cost, cost per task, tokens, cache share and average time" />
+  <img src="docs/images/history/roles.png" width="49%" alt="The Roles tab: each role with its critter, runs, completion rate, cost, cost per task, tokens, cache share and average time" />
+  <br /><sub><b>Models</b> and <b>Roles</b>: who costs what, and who finishes.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/history/projects.png" width="49%" alt="The Projects tab: each project folder with its runs, completion rate and cost" />
+  <img src="docs/images/history/runs.png" width="49%" alt="The Runs tab: a paged list of runs with name, task, model, tokens, cost, duration and time" />
+  <br /><sub><b>Projects</b> and every <b>Run</b>, paged instead of scrolled.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/history/clear.png" width="700" alt="The Clear history screen: it says how many runs, how much cost and how many tokens will be erased, that XP, levels and unlocks are kept, and offers Export CSV first, Yes clear history, and Keep it" />
+  <br /><sub><b>Clear history</b> always asks first, and never touches your XP.</sub>
 </p>
 
 <p align="center">
@@ -102,6 +138,16 @@ claude --plugin-dir ./Agents-Crew
 </details>
 
 ## Release notes
+
+**0.5.3**
+- 📊 **A new History pane, "Crew intelligence"**, in the dressing room's style.
+  - **Tabs:** Overview, Activity, Models, Roles, Projects and Runs.
+  - **Ranges:** 7d, 30d and All.
+  - **Overview:** completed tasks, completion rate, tokens, reported cost, cost per completed task, cache use, average time, and where runs fail or are stopped.
+- 💾 **Longer memory.** The latest 500 runs are kept in full, plus daily totals that never expire, so month views stay accurate. Each run now also saves its cached tokens and its project folder.
+- 📄 **Export CSV** writes `crew-history-<date>.csv` to your project's `.claude` folder. Cells are made safe for spreadsheets.
+- 🗑️ **Clear history asks first** on its own screen. It shows what will be erased, offers **Export CSV first**, and keeps XP, levels and unlocks.
+- 📐 **No scrolling.** Every tab fits the pane and long lists turn pages, so there's no stuck pane scroll.
 
 **0.5.2**
 - 🎌 **Six theme packs:** Corporate, Cyberpunk, Medieval, Military, Japanese and Space agency, about 22 items each across all four tiers. Their 12 legendaries unlock with the existing milestones. The wardrobe now holds 279 items in 11 themes.
