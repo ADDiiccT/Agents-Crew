@@ -14,7 +14,7 @@
 // from before the seal existed. Pure logic, plain JS only (no DOM, no Node APIs).
 
 /** The store keys that are sealed. */
-export const SEALED_KEYS = ['progress', 'unlocks', 'styles', 'history'] as const
+export const SEALED_KEYS = ['progress', 'unlocks', 'styles', 'history', 'days'] as const
 export type SealedKey = (typeof SEALED_KEYS)[number]
 
 /** Set once every value is signed; from then on an unsigned value is an edit. */
@@ -172,6 +172,7 @@ const KEY_WORD: Record<string, string> = {
   unlocks: 'milestone unlocks',
   styles: 'role looks',
   history: 'crew history',
+  days: 'history totals',
 }
 
 /** 'XP and role looks': what was changed, in words. */

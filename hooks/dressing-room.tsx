@@ -43,7 +43,7 @@ export type { Mode, Size, ScreenKit } from './room/fit'
 export { PX_PER_COL, GOALS_VIEWS, planGoals, planGoalsText, goalsScreen } from './room/goals'
 export type { GoalsView, GoalsPlan, GoalsTextPlan } from './room/goals'
 
-const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-1' })
+const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-2' })
 const editRole = atom({ plugin: 'agent-crew', key: 'editRole' } as const, 'Explore')
 const editTab = atom({ plugin: 'agent-crew', key: 'editTab' } as const, 'hat')
 // Unsaved look changes, by role: in memory only, written to the store by Save alone.

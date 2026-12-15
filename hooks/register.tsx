@@ -5,15 +5,16 @@ import type { CrewAgent, CrewStatus, HistoryEntry, RoleStyle } from '../types'
 import { familyTotals, modelColor, prettyEffort, prettyModel, DEFAULT_STYLES, describeCall, formatCost, formatElapsed, formatTokens, learn, pickName, progressOf, roleOf, styleOf, typicalFor } from './roles'
 import { lookEmoji, lookSvg } from './art'
 import type { Mood } from './art'
-import { agentLook, lookOf } from './looks'
+import { agentLook } from './looks'
 import { EDITOR, checkUnlocks, drawDressingRoom, loadWardrobe, noteCrew, noteRoomClosed, openDressingRoom, textBar } from './dressing-room'
 import { awardFinished, checkSeal, loadProgress, progressToasts, sealedGet, sealedUpdate } from './state'
+import { HISTORY_KEEP, loadDays, projectName, recordDays } from './history/data'
+import { drawHistory } from './history/pane'
 import { THEME, levelBadgeSvg, xpBarHeight, xpBarSvg } from './ui-art'
 import { agentXpPreview, crewLevelInfo, emptyProgress, itemAvailable, levelInfo, roleXp, streakInfo, totalXp } from './xp'
 
 const PANE = 'agent-crew'
 const HISTORY = 'agent-crew-history'
-const HISTORY_CAP = 200
 const TITLE = 'Agent Crew'
 
 // Change a shape tag when that value's fields change: the old value is then
@@ -29,7 +30,7 @@ const confirmClear = atom({ plugin: 'agent-crew', key: 'confirmClear' } as const
 // Agents taken off the crew (Clear finished, or past the card cap): the engine
 // keeps listing finished agents for a while, and these must not come back.
 const dismissed = atom({ plugin: 'agent-crew', key: 'dismissed' } as const, [])
-const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-1' })
+const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-2' })
 const progress = atom({ plugin: 'agent-crew', key: 'progress' } as const, emptyProgress(), { shape: 'progress-1' })
 const unlocked = atom({ plugin: 'agent-crew', key: 'unlocked' } as const, [])
 const modded = atom({ plugin: 'agent-crew', key: 'modded' } as const, null)
@@ -59,15 +60,19 @@ const moodOf = (status: CrewStatus): Mood =>
         ? 'failed'
         : 'waiting'
 
-function totals(info: AgentInfo): Pick<CrewAgent, 'tokensIn' | 'tokensOut' | 'costUsd'> {
+function totals(info: AgentInfo): Pick<CrewAgent, 'tokensIn' | 'tokensOut' | 'cacheRead' | 'cacheWrite' | 'costUsd'> {
   let tokensIn = 0
   let tokensOut = 0
+  let cacheRead = 0
+  let cacheWrite = 0
   for (const u of info.usage ?? []) {
     tokensIn += u.input_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens
     tokensOut += u.output_tokens
+    cacheRead += u.cache_read_input_tokens
+    cacheWrite += u.cache_creation_input_tokens
   }
 
-  return { tokensIn, tokensOut, costUsd: info.cost?.usd ?? 0 }
+  return { tokensIn, tokensOut, cacheRead, cacheWrite, costUsd: info.cost?.usd ?? 0 }
 }
 
 type $ = EngineInterface
@@ -269,6 +274,7 @@ async function sync($: $): Promise<void> {
 
 /** Keeps finished agents in the crew history, newest first, across sessions. */
 async function archive($: $, agents: CrewAgent[]): Promise<HistoryEntry[]> {
+  const project = await projectName($)
   const entries: HistoryEntry[] = agents.map(a => ({
     id: a.id,
     name: a.name,
@@ -282,6 +288,9 @@ async function archive($: $, agents: CrewAgent[]): Promise<HistoryEntry[]> {
     tokensIn: a.tokensIn,
     tokensOut: a.tokensOut,
     costUsd: a.costUsd,
+    cacheRead: a.cacheRead ?? 0,
+    cacheWrite: a.cacheWrite ?? 0,
+    project,
     startedAt: a.startedAt,
     endedAt: a.endedAt ?? a.startedAt,
   }))
@@ -290,14 +299,15 @@ async function archive($: $, agents: CrewAgent[]): Promise<HistoryEntry[]> {
   const merge = (list: readonly HistoryEntry[]): HistoryEntry[] => {
     const fresh = entries.filter(e => !list.some(h => h.id === e.id))
 
-    return [...fresh, ...list].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_CAP)
+    return [...fresh, ...list].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_KEEP)
   }
   const stored = await sealedUpdate($, 'history', held => merge(Array.isArray(held) ? (held as HistoryEntry[]) : []))
   await update($, history, list => {
     const ids = new Set(stored.map(h => h.id))
 
-    return [...stored, ...list.filter(h => !ids.has(h.id))].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_CAP)
+    return [...stored, ...list.filter(h => !ids.has(h.id))].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_KEEP)
   })
+  await recordDays($, entries).catch(() => undefined)
 
   return entries
 }
@@ -305,14 +315,6 @@ async function archive($: $, agents: CrewAgent[]): Promise<HistoryEntry[]> {
 async function openHistory($: $): Promise<void> {
   await update($, confirmClear, () => false)
   await $.ui.open({ id: HISTORY, title: 'Agent Crew · History' })
-}
-
-function formatWhen(ms: number): string {
-  try {
-    return new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-  } catch {
-    return new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
-  }
 }
 
 /** The file whose presence keeps the pane on in the session's project folder. */
@@ -364,6 +366,9 @@ function cleanHistory(raw: unknown): HistoryEntry[] {
       tokensIn: num0(h.tokensIn),
       tokensOut: num0(h.tokensOut),
       costUsd: num0(h.costUsd),
+      cacheRead: num0(h.cacheRead),
+      cacheWrite: num0(h.cacheWrite),
+      project: str(h.project),
       startedAt,
       endedAt: num0(h.endedAt) || startedAt,
     })
@@ -396,10 +401,11 @@ async function loadSaved($: $): Promise<void> {
     await update($, history, list => {
       const ids = new Set(list.map(h => h.id))
 
-      return [...list, ...savedHistory.filter(h => !ids.has(h.id))].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_CAP)
+      return [...list, ...savedHistory.filter(h => !ids.has(h.id))].sort((x, y) => y.endedAt - x.endedAt).slice(0, HISTORY_KEEP)
     })
   }
 
+  await loadDays($, await read($, history)).catch(() => undefined)
   await loadWardrobe($).catch(() => undefined)
   // XP for work done before XP existed (or in another session), with no toasts.
   await loadProgress($, await read($, history)).catch(() => undefined)
@@ -413,7 +419,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'crew', description: 'Show the Agent Crew pane: your agents and subagents, live' })
     await $.command.register({ name: 'crew-style', description: 'Open the dressing room: dress each agent role, pick colors, names and cost alerts, save and share looks' })
-    await $.command.register({ name: 'crew-history', description: 'Show the agents that finished, across sessions, with their tokens and cost' })
+    await $.command.register({ name: 'crew-history', description: 'Open crew stats: cost, tokens, activity, and how each model, role and project performs, across sessions' })
     await $.command.register({ name: 'crew-auto', description: 'Turn auto-open on or off: open Agent Crew whenever a session starts in this folder' })
 
     // Timers first, so a store that fails to load never leaves the crew frozen.
@@ -799,105 +805,8 @@ export const register: Register = on => {
   })
 
   // ---------- The crew history ----------
-  on('ui.render', { component: 'Pane', requestId: HISTORY }, async ($, e) => {
-    const { Box, Text, Button } = $.ui.resolve(e)
-    const entries = await read($, history)
-    const allStyles = await read($, styles)
-    const isConfirming = await read($, confirmClear)
-
-    if (entries.length === 0) {
-      return <Text dimColor>No finished agents yet. Each agent lands here when it ends, and stays across sessions.</Text>
-    }
-
-    const tokens = entries.reduce((n, entry) => n + entry.tokensIn + entry.tokensOut, 0)
-    const cost = entries.reduce((n, entry) => n + entry.costUsd, 0)
-    const families = familyTotals(entries as unknown as CrewAgent[])
-    const byRole = new Map<string, { runs: number; steps: number; costUsd: number; failed: number }>()
-    for (const entry of entries) {
-      const row = byRole.get(entry.role) ?? { runs: 0, steps: 0, costUsd: 0, failed: 0 }
-      row.runs += 1
-      row.steps += entry.steps
-      row.costUsd += entry.costUsd
-      if (entry.status !== 'completed') row.failed += 1
-      byRole.set(entry.role, row)
-    }
-
-    return (
-      <Box flexDirection="column" gap={1}>
-        <Box flexDirection="row" justifyContent="space-between" alignItems="center">
-          <Text size="caption" tabular dimColor>
-            {entries.length} agents · {formatTokens(tokens)} tokens · {formatCost(cost)}
-          </Text>
-          {isConfirming ? (
-            <Box flexDirection="row" gap={1}>
-              <Button
-                key="clear-yes"
-                label="Yes, clear history"
-                onPress={async () => {
-                  await update($, history, () => [])
-                  await update($, confirmClear, () => false)
-                  await sealedUpdate($, 'history', () => [])
-                }}
-              />
-              <Button key="clear-no" label="Keep it" plain onPress={() => update($, confirmClear, () => false)} />
-            </Box>
-          ) : (
-            <Button key="clear-ask" label="Clear history" plain onPress={() => update($, confirmClear, () => true)} />
-          )}
-        </Box>
-        <Box key="h-families" flexDirection="row" flexWrap="wrap" columnGap={2}>
-          {families.map(f => (
-            <Text key={`hfam-${f.family}`} size="caption" tabular>
-              <Text color={f.color} weight="semibold">◆ {f.label}</Text>
-              <Text dimColor>
-                {' '}
-                {f.agents} · {formatTokens(f.tokens)} · {formatCost(f.costUsd)}
-              </Text>
-            </Text>
-          ))}
-        </Box>
-        <Text size="caption" weight="semibold" dimColor>
-          By role
-        </Text>
-        {[...byRole].map(([role, r]) => {
-          const style = styleOf(role, allStyles)
-
-          return (
-            <Text key={`hrole-${role}`} size="caption" tabular>
-              {lookEmoji(lookOf(style))} <Text color={style.color} weight="semibold">{style.label}</Text>
-              <Text dimColor>
-                {' '}
-                {r.runs} run{r.runs === 1 ? '' : 's'} · ~{Math.round(r.steps / r.runs)} steps each · {formatCost(r.costUsd)}
-                {r.failed > 0 ? ` · ${r.failed} did not finish` : ''}
-              </Text>
-            </Text>
-          )
-        })}
-        <Text size="caption" weight="semibold" dimColor>
-          Latest
-        </Text>
-        {entries.slice(0, 40).map(entry => {
-          const style = styleOf(entry.role, allStyles)
-
-          return (
-            <Box key={`h-${entry.id}`} flexDirection="column">
-              <Text maxLines={1} wrap="truncate-end">
-                {entry.status === 'completed' ? '✓' : '✗'} <Text weight="semibold" color={style.color}>{entry.name}</Text>
-                <Text size="caption" dimColor> · {entry.description}</Text>
-              </Text>
-              <Text size="caption" tabular maxLines={1} wrap="truncate-end">
-                {entry.model !== '' && <Text color={modelColor(entry.model) ?? style.color}>◆ {prettyModel(entry.model)} · </Text>}
-                <Text dimColor>
-                  {entry.steps} step{entry.steps === 1 ? '' : 's'} · {formatTokens(entry.tokensIn + entry.tokensOut)} · {formatCost(entry.costUsd)} ·{' '}
-                  {formatElapsed(entry.endedAt - entry.startedAt)} · {formatWhen(entry.endedAt)}
-                </Text>
-              </Text>
-            </Box>
-          )
-        })}
-      </Box>
-    )
-  })
+  // Crew stats (cost, activity, models, roles, projects, runs), drawn to fit the pane: hooks/history/pane.tsx.
+  on('ui.render', { component: 'Pane', requestId: HISTORY }, ($, e) => drawHistory($, e))
 
   // ---------- The dressing room ----------
   // Drawn to fit the pane on every surface: it never scrolls (dressing-room.tsx, "fitting the pane").

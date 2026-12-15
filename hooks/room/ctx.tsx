@@ -23,7 +23,7 @@ import type { Mode, Size } from './fit'
 import { PX_PER_COL } from './goals'
 
 const styles = atom({ plugin: 'agent-crew', key: 'styles' } as const, DEFAULT_STYLES, { shape: 'styles-1' })
-const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-1' })
+const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-2' })
 const editRole = atom({ plugin: 'agent-crew', key: 'editRole' } as const, 'Explore')
 const editTab = atom({ plugin: 'agent-crew', key: 'editTab' } as const, 'hat')
 const themeFilter = atom({ plugin: 'agent-crew', key: 'themeFilter' } as const, 'all')

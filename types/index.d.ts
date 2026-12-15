@@ -69,6 +69,9 @@ export type CrewAgent = {
   endedAt: number | null
   tokensIn: number
   tokensOut: number
+  /** Cached input tokens read / written so far (already counted in tokensIn); absent before they were tracked. */
+  cacheRead?: number
+  cacheWrite?: number
   costUsd: number
   model: string
   /** The effort the agent's requests carry: a level or a number; absent or '' when none is sent. */
@@ -95,9 +98,41 @@ export type HistoryEntry = {
   tokensIn: number
   tokensOut: number
   costUsd: number
+  /** Cached input tokens read / written (both already inside tokensIn); 0 for runs saved before they were kept. */
+  cacheRead: number
+  cacheWrite: number
+  /** The project folder's name ('' when unknown). */
+  project: string
   startedAt: number
   endedAt: number
 }
+
+/** Totals for a set of runs (a day, or a day's slice by model, role or project). */
+export type HistoryBucket = {
+  runs: number
+  completed: number
+  /** Any status other than 'completed'. */
+  failed: number
+  tokens: number
+  cacheRead: number
+  costUsd: number
+  durationMs: number
+}
+
+/** One local day of runs: its totals and the slices by raw model id, role and project. */
+export type DayTotals = HistoryBucket & {
+  /** Local YYYY-MM-DD. */
+  day: string
+  tokensIn: number
+  tokensOut: number
+  cacheWrite: number
+  byModel: Record<string, HistoryBucket>
+  byRole: Record<string, HistoryBucket>
+  byProject: Record<string, HistoryBucket>
+}
+
+/** The cost analytics' daily rollups, plus the ids already counted (the last ~2000), so counting twice is harmless. */
+export type DaysRecord = { days: DayTotals[]; seen: string[] }
 
 /**
  * A role's unsaved dressing-room changes, kept in memory until Save (never in
@@ -146,6 +181,8 @@ declare module 'claude-code' {
       confirmClear: boolean
       dismissed: string[]
       history: Shaped<HistoryEntry[]>
+      /** Daily rollups for the History pane (mirrors $.store 'days'). */
+      historyDays: Shaped<DaysRecord>
       /** Dressing room: the open slot tab. */
       editTab: string
       /** Dressing room: the theme filter, or 'all'. */

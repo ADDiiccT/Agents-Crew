@@ -1,6 +1,6 @@
 {
   "name": "agent-crew",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Live cards for your agents and subagents: pixel Claude critters in role hats, names, activity, tokens and progress, with XP, levels and a dressing-room locker of unlockable items.",
   "types": "./types/index.d.ts",
   "license": "MIT",

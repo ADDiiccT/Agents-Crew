@@ -15,7 +15,7 @@ import type { $ } from './state'
 
 const crew = atom({ plugin: 'agent-crew', key: 'crew' } as const, [], { shape: 'crew-1' })
 const styles = atom({ plugin: 'agent-crew', key: 'styles' } as const, DEFAULT_STYLES, { shape: 'styles-1' })
-const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-1' })
+const history = atom({ plugin: 'agent-crew', key: 'history' } as const, [], { shape: 'history-2' })
 const unlocked = atom({ plugin: 'agent-crew', key: 'unlocked' } as const, [])
 const presets = atom({ plugin: 'agent-crew', key: 'presets' } as const, {}, { shape: 'presets-1' })
 const progress = atom({ plugin: 'agent-crew', key: 'progress' } as const, emptyProgress(), { shape: 'progress-1' })

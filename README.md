@@ -164,7 +164,7 @@ Also included:
 - **A live band** above the prompt showing who is working right now, and a **mini widget** when the pane is minimized.
 - **Compact view** for big crews: one row per agent.
 - **Cost alerts**: set a dollar limit per role and get a one-time toast when an agent passes it.
-- **Crew history** (`/crew-history`): past crews across sessions, with tokens and cost.
+- **Crew stats** (`/crew-history`): cost and how your crew performs, across sessions, for the last 7 days, 30 days or all time. **Overview** (finished tasks, completion rate, tokens, reported cost, cost per finished task, cache use, average time, and which roles and models stop most), **Activity** (runs and cost per day, week or month), **Models**, **Roles**, **Projects** and every **Run**. **Export CSV** saves the runs to `.claude/crew-history-<date>.csv` in your project.
 
 ### Commands
 
@@ -172,7 +172,7 @@ Also included:
 | --- | --- |
 | `/crew` | Open the Crew pane |
 | `/crew-style` | Open the dressing room |
-| `/crew-history` | Open the crew history |
+| `/crew-history` | Open crew stats: cost, activity, models, roles, projects and runs |
 | `/crew-auto` | Open the Crew pane automatically in this project folder (toggle) |
 
 ## The dressing room
@@ -258,7 +258,7 @@ The six theme packs add 12 more legendaries, each earned with one of the same mi
 | Gold visor helmet (hat, Space agency) | Polyglot |
 | Satellite buddy (pet, Space agency) | Trail regular |
 
-Milestones are read from the crew history, which keeps the latest 200 agents. Once earned, a milestone stays earned.
+Milestones are read from the crew history, which keeps the latest 500 agents. Once earned, a milestone stays earned.
 
 </details>
 
@@ -282,9 +282,9 @@ Cheating is allowed; it just shows.
 
 Agent Crew keeps everything on your machine, in one file: `~/.claude/plugins/store/agent-crew_inline-….json`. Nothing is sent anywhere.
 
-- **What's in it:** your role styles, presets, XP and unlocks, and the crew history: the latest 200 agents, each with its name, type, **the task description it was given**, model, effort, steps, tokens, cost and start and end times.
+- **What's in it:** your role styles, presets, XP and unlocks, and the crew history: the latest 500 agents, each with its name, type, **the task description it was given**, project folder name, model, effort, steps, tokens (and cached tokens), cost and start and end times, plus daily totals for the stats.
 - **It stays after uninstalling**, so your progress is there if you come back.
-- **To start over or remove it:** quit Claude Code and delete that file. **Clear history** in `/crew-history` clears just the history.
+- **To start over or remove it:** quit Claude Code and delete that file. **Clear history** in `/crew-history` asks first, then clears the runs and the daily totals; XP, levels and unlocks are kept.
 
 ## Development
 
@@ -300,7 +300,8 @@ node --import ./docs/art/register.mjs docs/art/make-screens.mjs      # redraw th
 
 | Path | What's there |
 | --- | --- |
-| `hooks/register.tsx` | The Crew pane, band, widget and history |
+| `hooks/register.tsx` | The Crew pane, band and widget |
+| `hooks/history/` | Crew stats (`/crew-history`): `pane.tsx` draws it to fit, `kit.tsx` its shared pieces, a screen per tab (`overview`, `activity`, `breakdown`, `runs`, `clear`), `history-art.ts` its pixel art, `stats.ts` the numbers, `data.ts` the saved totals, the CSV and Clear |
 | `hooks/dressing-room.tsx` | The dressing room's entry: draws the pane, opens and closes it, and re-exports what the rest of the mod and the tests import |
 | `hooks/room/state.ts` | The room's shared constants and guards (slot tabs and labels, themes, moods, caps, the `$` type) |
 | `hooks/room/progress.ts` | The XP context, the crew digest, tab viewing and "seen", the try-on preview, wardrobe and unlock loading |

@@ -156,7 +156,10 @@ test('an ended agent lands once in history and is saved to the store', async ($,
   await $.turn.complete(turnEnd)
   // One history row for the agent, however many times it was synced.
   expect((await h.findAll({ type: 'Box', key: 'h-a1' })).length).toBe(1)
-  expect(await h.find({ type: 'Text', text: /^1 agents · 2\.3k tokens/ })).toBeTruthy()
+  // The Overview's tiles count it: one finished task, its tokens.
+  const alts = (await h.findAll({ type: 'Svg' })).map(s => String(s.props.alt))
+  expect(alts).toContain('Finished tasks: 1, of 1 run')
+  expect(alts.some(a => a.startsWith('Tokens: 2.3k'))).toBe(true)
   expect(stored.history).toEqual([expect.objectContaining({ id: 'a1', status: 'completed', name: 'Scout Juniper' })])
   await h.unmount()
 })

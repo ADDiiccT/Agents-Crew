@@ -365,8 +365,10 @@ for (const surface of SURFACES) {
 
     const hist = (await $.ui.mount(pane('agent-crew-history', surface))) as unknown as UI
     expect(await hist.find({ key: `h-${finished}` })).toBeTruthy()
-    // Keys on nested Text are not kept in the drawing: match by text.
-    expect(await hist.find({ type: 'Text', text: `${emoji} Explorer 1 run` })).toBeTruthy()
+    // The Roles tab: the role's critter on Svg surfaces, its emoji in the terminal.
+    await hist.press({ key: 'tab-roles' })
+    if (HAS_SVG[surface]) expect((await hist.findAll({ type: 'Svg' })).some(s => /^Explorer: 1 run · /.test(String(s.props.alt)))).toBe(true)
+    else expect(await hist.find({ type: 'Text', text: new RegExp(`^${emoji} Explorer · 1 run · `) })).toBeTruthy()
     await hist.unmount()
 
     const b = (await $.ui.mount(band(surface))) as unknown as UI
@@ -413,7 +415,9 @@ for (const surface of SURFACES) {
 
     const hist = (await $.ui.mount(pane('agent-crew-history', surface))) as unknown as UI
     expect(await hist.find({ key: `h-${doneId}` })).toBeTruthy()
-    expect(await hist.find({ type: 'Text', text: `${lookEmoji(lookFromHat('cap'))} Old other 1 run` })).toBeTruthy()
+    await hist.press({ key: 'tab-roles' })
+    if (HAS_SVG[surface]) expect((await hist.findAll({ type: 'Svg' })).some(s => /^Old other: 1 run · /.test(String(s.props.alt)))).toBe(true)
+    else expect(await hist.find({ type: 'Text', text: new RegExp(`^${lookEmoji(lookFromHat('cap'))} Old other · 1 run · `) })).toBeTruthy()
     await hist.unmount()
 
     const b = (await $.ui.mount(band(surface))) as unknown as UI
