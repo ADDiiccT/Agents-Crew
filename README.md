@@ -5,7 +5,7 @@
 <h3 align="center">Your Claude Code agents, as a crew of pixel critters you watch, dress, level up and collect.</h3>
 
 <p align="center">
-  <img alt="Version 0.5.2" src="https://img.shields.io/badge/version-0.5.2-4CC9FF?style=flat-square&labelColor=0B1020" />
+  <img alt="Version 0.5.3" src="https://img.shields.io/badge/version-0.5.3-4CC9FF?style=flat-square&labelColor=0B1020" />
   <img alt="A Claude Code mod" src="https://img.shields.io/badge/Claude%20Code-mod-D97757?style=flat-square&labelColor=0B1020" />
   <img alt="279 items in 11 themes" src="https://img.shields.io/badge/wardrobe-279%20items%20%C2%B7%2011%20themes-A35CFF?style=flat-square&labelColor=0B1020" />
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3DDC97?style=flat-square&labelColor=0B1020" /></a>
