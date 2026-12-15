@@ -356,7 +356,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const ui = (await $.ui.mount(pane(surface, 80, surface === 'terminal' ? 24 : 30))) as unknown as UI
     await ui.press({ key: 'tab-hat' })
     const first = await pageText(ui)
-    expect(first).toMatch(/^1 \/ [2-9]\d*$/)
+    expect(first).toMatch(/^1 \/ ([2-9]|[1-9]\d+)$/)
     const count = Number(first.split(' / ')[1])
     const page1 = await tileKeys(ui)
     expect(page1.length).toBeGreaterThan(1)
@@ -461,7 +461,13 @@ test('the terminal draws the same room in text: tabs, tiles, detail, pager and t
   expect(await ui.find({ type: 'Text', text: /^Next: / })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'save' })).toBeTruthy()
   // A tile is one line: its emoji and name, the lock and what it takes when locked.
-  const locked = (await ui.findAll({ type: 'Button' })).find(b => b.key?.startsWith('tile-') && String(b.props.label).startsWith('🔒'))
+  // (the page that has a locked one: the catalog is long, so it may not be the first)
+  const lockedOnPage = async () => (await ui.findAll({ type: 'Button' })).find(b => b.key?.startsWith('tile-') && String(b.props.label).startsWith('🔒'))
+  let locked = await lockedOnPage()
+  for (let turns = 0; !locked && turns < 40 && (await ui.find({ type: 'Button', key: 'page-next' })); turns += 1) {
+    await ui.press({ key: 'page-next' })
+    locked = await lockedOnPage()
+  }
   expect(String(locked?.props.label ?? '')).toMatch(/^🔒 \S+ .+ · (rare|epic|legendary) · /)
   expect(await rowsTaken(ui, 'terminal', 80)).toBeLessThanOrEqual(24)
   await ui.unmount()

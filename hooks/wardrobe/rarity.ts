@@ -4,6 +4,12 @@ import type { Tier } from './canvas'
 import { TIERS as faceTiers } from './face-pack'
 import { TIERS as lookTiers } from './look-pack'
 import { TIERS as sceneTiers } from './scene-pack'
+import { TIERS as corporateTiers } from './corporate'
+import { TIERS as cyberpunkTiers } from './cyberpunk'
+import { TIERS as medievalTiers } from './medieval'
+import { TIERS as militaryTiers } from './military'
+import { TIERS as japaneseTiers } from './japanese'
+import { TIERS as spaceTiers } from './space'
 
 const BASE_TIERS: Readonly<Record<string, Tier>> = {
   // Basics: a few flashy body colors, eyes and mouths
@@ -54,4 +60,6 @@ const BASE_TIERS: Readonly<Record<string, Tier>> = {
 }
 
 /** The base map plus each later pack's own. */
-export const TIER_BY_ID: Readonly<Record<string, Tier>> = { ...BASE_TIERS, ...faceTiers, ...lookTiers, ...sceneTiers }
+export const TIER_BY_ID: Readonly<Record<string, Tier>> = { ...BASE_TIERS, ...faceTiers, ...lookTiers, ...sceneTiers,
+  ...corporateTiers, ...cyberpunkTiers, ...medievalTiers, ...militaryTiers, ...japaneseTiers, ...spaceTiers,
+}

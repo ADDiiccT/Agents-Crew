@@ -181,14 +181,15 @@ async function expectUniqueButtonKeys(ui: UI, where: string): Promise<void> {
 const FULL_LOOK: Look = Object.fromEntries(SLOTS.map(slot => [slot, itemsFor(slot)[0]!.id])) as Look
 
 for (const surface of SURFACES) {
-  test(`dressing room: every tab for every role mounts, with unique Button keys, on ${surface}`, async ($, on) => {
+  // One test per role: all of them in one test outruns the 5 s test limit.
+  for (const role of [...BUILTIN_ROLES, 'code-critic'])
+  test(`dressing room: every tab for ${role} mounts, with unique Button keys, on ${surface}`, async ($, on) => {
     const w = engine(on, { presets: { Fancy: FULL_LOOK }, unlocks: ALL_UNLOCKS })
     await $.session.start(start(surface))
     // An agent type with no style of its own shows up in the Role select too.
     await spawnAs($, w, 'code-critic')
     const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
-    const roles = [...BUILTIN_ROLES, 'code-critic']
-    for (const role of roles) {
+    {
       await ui.select({ key: 'role', value: role })
       for (const tab of ALL_TABS) {
         await visit(ui, tab)
@@ -298,8 +299,10 @@ for (const surface of SURFACES) {
     })
   }
 
-  // Every item, one by one, each with a redraw of the whole room (a pane with no rows given draws every block) and of the crew: seconds of work.
-  test(`every wardrobe item can be worn and the crew card still renders on ${surface}`, { timeoutMs: 20_000 }, async ($, on) => {
+  // In batches, each with a redraw of the whole room (a pane with no rows given draws every block) and of the crew.
+  const WEAR_BATCH = 50
+  for (let from = 0; from < ALL_ITEMS.length; from += WEAR_BATCH)
+  test(`every wardrobe item can be worn and the crew card still renders on ${surface} (items ${from + 1}-${Math.min(ALL_ITEMS.length, from + WEAR_BATCH)})`, { timeoutMs: 20_000 }, async ($, on) => {
     const w = engine(on, { unlocks: ALL_UNLOCKS, progress: MAXED })
     await $.session.start(start(surface))
     const ids: Record<string, string> = {}
@@ -307,8 +310,8 @@ for (const surface of SURFACES) {
     const crew = (await $.ui.mount(pane('agent-crew', surface))) as unknown as UI
     const ui = (await $.ui.mount(pane('agent-crew-style', surface))) as unknown as UI
     let tab = ''
-    for (const [i, item] of ALL_ITEMS.entries()) {
-      const role = BUILTIN_ROLES[i % BUILTIN_ROLES.length]!
+    for (const [i, item] of ALL_ITEMS.slice(from, from + WEAR_BATCH).entries()) {
+      const role = BUILTIN_ROLES[(from + i) % BUILTIN_ROLES.length]!
       await ui.select({ key: 'role', value: role })
       if (tab !== item.slot) {
         await ui.press({ key: `tab-${item.slot}` })

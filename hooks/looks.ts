@@ -27,6 +27,12 @@ export const THEME_LABELS: Record<Theme, string> = {
   fantasy: 'Fantasy',
   scifi: 'Sci-fi',
   cozy: 'Cozy',
+  corporate: 'Corporate',
+  cyberpunk: 'Cyberpunk',
+  medieval: 'Medieval',
+  military: 'Military',
+  japanese: 'Japanese',
+  space: 'Space agency',
 }
 
 type Catalog = ReadonlyMap<string, Item>
@@ -184,7 +190,7 @@ export function agentLook(
 
 // ---- the dice ----
 
-const ROLL_THEMES: Theme[] = ['adventure', 'fantasy', 'scifi', 'cozy']
+const ROLL_THEMES: Theme[] = ['adventure', 'fantasy', 'scifi', 'cozy', 'corporate', 'cyberpunk', 'medieval', 'military', 'japanese', 'space']
 const THEMED_SLOTS: readonly Slot[] = ['hat', 'outfit', 'back', 'prop', 'pet', 'background', 'effect']
 const FILL_ODDS: Partial<Record<Slot, number>> = {
   hat: 0.9,

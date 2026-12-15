@@ -55,6 +55,8 @@ export const SLOTS: Slot[] = ['body', 'eyes', 'mouth', 'face', 'hat', 'outfit', 
 export const DRAW_ORDER: Slot[] = ['background', 'back', 'pet', 'body', 'outfit', 'eyes', 'mouth', 'face', 'hat', 'prop', 'effect']
 
 export type Theme = 'basic' | 'adventure' | 'fantasy' | 'scifi' | 'cozy'
+  // Theme packs, third wave
+  | 'corporate' | 'cyberpunk' | 'medieval' | 'military' | 'japanese' | 'space'
 
 /** CSS animation an item may carry; the engine maps each to a subtle keyframe, off under reduced motion. */
 export type Anim = 'flicker' | 'sway' | 'hop' | 'twinkle' | 'float' | 'pulse' | 'spin'

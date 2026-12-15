@@ -117,7 +117,7 @@ export const TAB_LABELS: Record<TabId, string> = {
   goals: 'Goals',
   presets: 'Presets',
 }
-const THEMES: Theme[] = ['adventure', 'fantasy', 'scifi', 'cozy', 'basic']
+const THEMES: Theme[] = ['adventure', 'fantasy', 'scifi', 'cozy', 'corporate', 'cyberpunk', 'medieval', 'military', 'japanese', 'space', 'basic']
 const NO_NONE: Slot[] = ['body', 'eyes']
 const MOODS: { value: Mood; label: string }[] = [
   { value: 'working', label: 'Working' },
@@ -2705,13 +2705,13 @@ export async function drawDressingRoom($: $, e: RenderInput<'Pane'>) {
   const perRow = cards ? Math.max(1, Math.floor((R + 1) / (TILE_COLS + 1))) : 1
   const fixedRight = addSizes(u(tabLines * K.chip), u(K.chip), u(K.text), { px: 0, cells: 4 })
   const themeOptions = [{ value: 'all', label: 'All themes' }, ...themes.map(t => ({ value: t, label: THEME_LABELS[t] }))]
-  const themeLabel = themeOptions.find(o => o.value === activeTheme)?.label ?? 'All themes'
   const isLocked = locked.includes(tab)
   const lockLabel = isLocked ? '🔒 Kept when rolling' : '🔓 Dice can change'
   const gridSize = (g: number): Size => (cards ? u(g * (K.tile + K.tileName), g - 1) : u(g * K.chip))
   const rightSize = (g: number, count: number): Size => {
     // The theme and the lock in a Box that wraps, the pager after it: beside it when it all fits, else on a line of its own.
-    const group = [...(themes.length > 1 ? [cellsOf(themeLabel) + 6] : []), chipW(lockLabel)]
+    // The Select is as wide as its longest option, not the one chosen.
+    const group = [...(themes.length > 1 ? [Math.max(...themeOptions.map(o => cellsOf(o.label))) + 6] : []), chipW(lockLabel)]
     const groupW = group.reduce((n, w, i) => n + (i > 0 ? 1 : 0) + w, 0)
     const bottomLines = groupW + 1 + pagerW(count) <= R ? 1 : wrapLines(group, R) + 1
 
