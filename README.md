@@ -301,13 +301,26 @@ node --import ./docs/art/register.mjs docs/art/make-screens.mjs      # redraw th
 | Path | What's there |
 | --- | --- |
 | `hooks/register.tsx` | The Crew pane, band, widget and history |
-| `hooks/dressing-room.tsx` | The dressing room |
+| `hooks/dressing-room.tsx` | The dressing room's entry: draws the pane, opens and closes it, and re-exports what the rest of the mod and the tests import |
+| `hooks/room/state.ts` | The room's shared constants and guards (slot tabs and labels, themes, moods, caps, the `$` type) |
+| `hooks/room/progress.ts` | The XP context, the crew digest, tab viewing and "seen", the try-on preview, wardrobe and unlock loading |
+| `hooks/room/drafts.ts` | Look drafts and SAVE: edit, roll, undo, reset, saveDrafts, discardDrafts, presets and share codes |
+| `hooks/room/nav.ts` | Screens, pages, slot tab and role switching, sortedItems, and closing the room |
+| `hooks/room/fit.ts` | The sizing math that keeps every screen from scrolling (SIZES, rows and cells, wrapping) |
+| `hooks/room/ctx.tsx` | What every screen draws with: readRoom, layoutRoom (chip, title, pager, headers, frame, hint) |
+| `hooks/room/locker.tsx` | The locker screen: character, actions, slot tabs, item grid and paging |
+| `hooks/room/goals-data.ts` | The Goals screen's data (goalsData) |
+| `hooks/room/goals.tsx` | The Goals screen: layout plans and drawing |
+| `hooks/room/presets.tsx` | The Presets screen |
+| `hooks/room/role.tsx` | The Role screen |
 | `hooks/xp.ts` | XP, levels, ranks and tiers |
 | `hooks/unlocks.ts` | Legendary milestones |
 | `hooks/seal.ts` | The tamper seal |
 | `hooks/wardrobe/` | Every item, by theme |
 | `docs/art/` | Draws the README images with the mod's own art code and render trees |
 | `tests/` | The test suite |
+
+The validator follows an atom only inside the file that reads it, so each `hooks/room/` file declares the atoms it uses (same reference and default as in its neighbours) rather than importing them.
 
 ## License
 
